@@ -81,7 +81,13 @@ footer{padding:0 clamp(20px,4vw,64px) 140px;color:var(--mut);font-size:14px}
   };
   let g = null;
   try { if (slug && store) g = await store.publicGallery(slug); } catch (e) { console.warn(e); }
-  if (!g || !(g.photos || []).length) return missing();
+  if (!g) return missing();
+  if (!(g.photos || []).length) {
+    let link = null; try { link = localStorage.getItem('psfl_paid_' + g.slug); } catch (e) { /* private mode */ }
+    document.title = `${g.title} — Premier Studio FL`;
+    app.innerHTML = `<div class="state"><h1>${esc(g.title)}</h1><p>${link ? 'The previews for this gallery have been archived. Your full-resolution photos are still here.' : 'The previews for this gallery have been archived. Email <a href="mailto:premierstudiofl@gmail.com">premierstudiofl@gmail.com</a> and we\'ll send your download link.'}</p>${link ? `<p><a class="pay" style="margin-top:12px;text-decoration:none" href="${esc(link)}" target="_blank" rel="noopener">Download photos</a></p>` : ''}</div>`;
+    return;
+  }
 
   const photos = g.photos, N = photos.length;
   document.title = `${g.title} — Premier Studio FL`;

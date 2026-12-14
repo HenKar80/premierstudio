@@ -181,6 +181,22 @@
       if (!live) { lsSet(KEY_G, JSON.stringify(read(KEY_G).filter(x => x.id !== g.id))); return; }
       const { error } = await sb.from('galleries').delete().eq('id', g.id); fail(error);
     },
+    // Previews are removed 30 days after a gallery is paid (full-size photos stay in Dropbox).
+    async cleanupGalleries(days) {
+      const cutoff = new Date(Date.now() - (days || 30) * 864e5).toISOString();
+      let old;
+      if (!live) old = read(KEY_G).filter(g => g.paid_at && g.paid_at < cutoff && (g.photos || []).length);
+      else {
+        const { data, error } = await sb.from('galleries').select('id,photos,paid_at').lt('paid_at', cutoff); fail(error);
+        old = (data || []).filter(g => (g.photos || []).length);
+      }
+      for (const g of old) {
+        await store.removePhotos(g.photos.map(p => p.path));
+        if (!live) { const all = read(KEY_G); const x = all.find(y => y.id === g.id); if (x) x.photos = []; lsSet(KEY_G, JSON.stringify(all)); }
+        else { const { error } = await sb.from('galleries').update({ photos: [] }).eq('id', g.id); fail(error); }
+      }
+      return old.length;
+    },
     async publicGallery(slug) {
       if (!live) { const g = read(KEY_G).find(x => x.slug === slug); return g ? Object.assign({}, g, { payable: !!(g.download_url && g.price > 0) }) : null; }
       const { data, error } = await sb.rpc('public_gallery', { gallery_slug: slug }); fail(error);
