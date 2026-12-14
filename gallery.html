@@ -19,8 +19,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:28p
 .logo{font-weight:600;font-size:20px;letter-spacing:-0.02em}
 .count{font-size:14px;color:var(--mut)}
 .hero{padding:clamp(40px,8vw,110px) clamp(20px,4vw,64px) clamp(32px,5vw,64px)}
-.kick{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mut);margin-bottom:14px}
-.kick svg{width:20px;height:20px;flex:none;color:var(--ink)}
+.kick{font-size:15px;color:var(--mut);margin-bottom:14px}
 h1{font-size:clamp(44px,9vw,120px);font-weight:500;letter-spacing:-0.045em;line-height:0.95;overflow-wrap:anywhere}
 .meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:28px;font-size:16px;color:var(--mut)}
 .meta span:first-child{color:var(--ink);font-weight:500}
@@ -85,7 +84,7 @@ footer{padding:0 clamp(20px,4vw,64px) 140px;color:var(--mut);font-size:14px}
   document.title = `${g.title} — Premier Studio FL`;
   $('#count').textContent = `${N} photo${N > 1 ? 's' : ''}`;
   const meta = (g.subtitle || '').split('  |  ').filter(Boolean);
-  app.innerHTML = `<section class="hero"><p class="kick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.6"/><path d="M21 15.5l-4.6-4.6a1.5 1.5 0 0 0-2.1 0L5 20.5"/></svg>Your photos are ready</p><h1>${esc(g.title)}</h1>
+  app.innerHTML = `<section class="hero"><p class="kick">Your photos are ready</p><h1>${esc(g.title)}</h1>
     <div class="meta">${meta.map(m => `<span>${esc(m)}</span>`).join('')}</div></section>
     <div class="grid" id="grid">${photos.map((p, i) => `<button class="ph" data-i="${i}" aria-label="Open photo ${i + 1}"><img src="${esc(store.photoUrl(p.path))}" width="${+p.w || 4}" height="${+p.h || 5}" alt="Photo ${i + 1}" loading="${i < 6 ? 'eager' : 'lazy'}"></button>`).join('')}</div>
     <footer>Questions? <a href="mailto:premierstudiofl@gmail.com">premierstudiofl@gmail.com</a></footer>`;
