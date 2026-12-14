@@ -367,9 +367,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .thumb .x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;opacity:0;transition:opacity .15s;}
 .thumb .x svg{width:14px;height:14px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;}
 .thumb:hover .x{opacity:1;}
-.how{font-size:0.85rem;color:var(--muted);padding:0 0.2rem;}
-.how summary{cursor:pointer;color:var(--text);}
-.how ol{margin:0.6rem 0 0 1.1rem;display:flex;flex-direction:column;gap:0.35rem;}
+.gal-hint{font-size:0.85rem;color:var(--muted);padding:0 0.2rem;}
 .gal-actions{display:flex;gap:0.6rem;}
 .gal-actions .btn{flex:1;height:48px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;}
 .gal-del{align-self:center;}

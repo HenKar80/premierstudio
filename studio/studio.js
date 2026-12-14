@@ -516,7 +516,7 @@
     const d = parse(b.date);
     return { slug: `${slugify(b.client_name || b.team)}-${MONTHS[d.getMonth()].slice(0, 3).toLowerCase()}${d.getDate()}-${rand(6)}`,
       booking_id: b.id, title: b.client_name || b.team || 'Your photos', subtitle: galSubtitle(b),
-      price: amountOf(b) || null, pay_url: '', photos: [] };
+      price: amountOf(b) || null, download_url: '', photos: [] };
   }
   function renderGal() {
     const g = G.g, ph = g ? g.photos : [];
@@ -536,7 +536,7 @@
     try { G.g = await store.galleryForBooking(b.id); } catch (e) { $('#galMsg').textContent = 'Gallery storage is not set up yet.'; }
     if (!G.g) G.g = newGallery(b);
     $('#galPrice').value = G.g.price != null ? G.g.price : '';
-    $('#galPay').value = G.g.pay_url || '';
+    $('#galLink').value = G.g.download_url || '';
     renderGal();
   }
   function closeGallery() { if (G.busy) return; $('#galSheet').hidden = true; $('#scrim').hidden = true; S.galOpen = false; }
@@ -611,24 +611,24 @@
     catch (err) { $('#galMsg').textContent = err.message; }
   });
   const galField = async () => {
-    const pay = $('#galPay').value.trim(), price = $('#galPrice').value;
-    if (pay && !/^https:\/\//.test(pay)) { $('#galMsg').textContent = 'The Stripe link should start with https://'; return; }
+    const link = $('#galLink').value.trim(), price = $('#galPrice').value;
+    if (link && !/^https:\/\//.test(link)) { $('#galMsg').textContent = 'The Dropbox link should start with https://'; return; }
     $('#galMsg').textContent = '';
-    G.g.pay_url = pay || null; G.g.price = price === '' ? null : Number(price);
+    G.g.download_url = link || null; G.g.price = price === '' ? null : Number(price);
     if (G.g.id) { try { await saveGal(); } catch (err) { $('#galMsg').textContent = err.message; } }
   };
-  $('#galPay').addEventListener('change', galField);
+  $('#galLink').addEventListener('change', galField);
   $('#galPrice').addEventListener('change', galField);
   $('#galCopy').addEventListener('click', async () => {
     await galField();
     const url = galUrl(G.g), m = $('#galMsg');
-    try { await navigator.clipboard.writeText(url); m.textContent = G.g.pay_url ? 'Link copied. Send it to your client.' : 'Link copied. Add your Stripe link so they can pay.'; }
+    try { await navigator.clipboard.writeText(url); m.textContent = !G.g.download_url ? 'Link copied. Add your Dropbox link so they can pay.' : !(G.g.price > 0) ? 'Link copied. Add a price so they can pay.' : 'Link copied. Send it to your client.'; }
     catch (e) { m.textContent = url; }
     m.classList.add('ok');
   });
   $('#galDelete').addEventListener('click', async () => {
     if (!G.g.id || !(await ask('Delete this gallery and its photos? Your originals are not touched.', 'Delete'))) return;
-    try { await store.deleteGallery(G.g); toast('Gallery deleted'); G.g = newGallery(G.b); $('#galPay').value = ''; renderGal(); }
+    try { await store.deleteGallery(G.g); toast('Gallery deleted'); G.g = newGallery(G.b); $('#galLink').value = ''; renderGal(); }
     catch (err) { $('#galMsg').textContent = err.message; }
   });
   $('#galClose').addEventListener('click', closeGallery);
