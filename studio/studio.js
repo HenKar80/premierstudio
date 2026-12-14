@@ -674,5 +674,6 @@
     if (S.view === 'earnings') { if (k === 'arrowleft') $('#ePrev').click(); if (k === 'arrowright') $('#eNext').click(); }
   });
 
+  if (window.PSFL.placeSuggest) PSFL.placeSuggest($('#bookingForm').location);
   boot();
 })();

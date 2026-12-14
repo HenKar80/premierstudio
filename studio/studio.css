@@ -257,6 +257,12 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .toast.err{background:var(--red);color:#fff;}
 
 .money input::-webkit-inner-spin-button,.money input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+.sheet-body>*{flex-shrink:0;}
+.group:has(.ps-wrap){overflow:visible;}
+.row .ps-wrap{flex:1;min-width:0;display:flex;}
+.row .ps-wrap input{width:100%;}
+.row .ps-list{left:auto;right:-0.6rem;width:min(320px,80vw);}
+
 /* Time off */
 .nav-link{font-size:0.7rem;letter-spacing:0.2em;text-transform:uppercase;opacity:0.6;padding:0.55rem 0.6rem;transition:opacity .2s;}
 .nav-link:hover{opacity:1;}

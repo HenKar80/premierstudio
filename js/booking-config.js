@@ -33,5 +33,12 @@ window.PSFL_CONFIG = {
     { id: 'custom',         name: 'Other / Custom',          price: 0,   unit: 'custom',  note: "Tell us what you need" }
   ],
 
+  // Fields you shoot at often. These show first when someone types a location.
+  favoritePlaces: [
+    'Premier Sports Campus, Lakewood Ranch, FL'
+  ],
+  // Location suggestions lean toward places near here (Lakewood Ranch, FL).
+  placesNear: { lat: 27.40, lon: -82.40 },
+
   sports: ['Soccer', 'Football', 'Lacrosse', 'Basketball', 'Baseball', 'Other']
 };
