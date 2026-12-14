@@ -544,6 +544,14 @@
     const saved = await store.saveGallery(G.g);
     G.g = Object.assign(G.g, saved); renderGal();
   }
+  // Your logo (white wordmark) as the watermark; falls back to text if it can't load.
+  let logoP = null;
+  const logoImg = () => logoP || (logoP = new Promise(res => {
+    const im = new Image();
+    im.onload = () => res({ img: im, ratio: (im.naturalHeight || 45.77) / (im.naturalWidth || 400) });
+    im.onerror = () => res(null);
+    im.src = '../images/logo/premierstudio-logo.svg';
+  }));
   // Shrink a full-size photo to a watermarked web copy, right in the browser.
   async function shrink(file) {
     const MAX = 1600;
@@ -554,10 +562,16 @@
     const w = Math.round(w0 * k), h = Math.round(h0 * k);
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h);
-    const fs = Math.round(Math.min(w, h) * 0.06);
-    x.font = `600 ${fs}px "Plus Jakarta Sans", system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillStyle = 'rgba(255,255,255,0.4)'; x.shadowColor = 'rgba(0,0,0,0.25)'; x.shadowBlur = fs / 3;
-    x.fillText('PREMIER STUDIO', w / 2, h / 2);
+    const logo = await logoImg();
+    x.shadowColor = 'rgba(0,0,0,0.3)'; x.shadowBlur = Math.round(w * 0.006);
+    if (logo) {
+      const lw = Math.round(w * 0.5), lh = Math.round(lw * logo.ratio);
+      x.globalAlpha = 0.5; x.drawImage(logo.img, (w - lw) / 2, (h - lh) / 2, lw, lh); x.globalAlpha = 1;
+    } else {
+      const fs = Math.round(Math.min(w, h) * 0.06);
+      x.font = `600 ${fs}px "Plus Jakarta Sans", system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = 'rgba(255,255,255,0.45)'; x.fillText('PREMIER STUDIO', w / 2, h / 2);
+    }
     if (src.close) src.close();
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
     return { blob, w, h };
