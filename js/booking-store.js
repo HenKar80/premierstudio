@@ -1,0 +1,156 @@
+/* ─────────────────────────────────────────────────────────────
+   Premier Studio FL — booking data layer
+   Uses Supabase when configured, otherwise a browser-only demo store.
+   Requires js/booking-config.js (and the supabase-js CDN script for live mode).
+   ───────────────────────────────────────────────────────────── */
+(function () {
+  const cfg = window.PSFL_CONFIG || {};
+  const live = !!(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase);
+  const sb = live ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
+
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+  function fail(error) {
+    if (error) throw new Error(error.message || String(error));
+  }
+
+  /* ── Demo store (localStorage) ─────────────────────────────── */
+  const KEY_B = 'psfl_demo_bookings', KEY_X = 'psfl_demo_blocked';
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
+  const write = (k, v) => { localStorage.setItem(k, JSON.stringify(v)); emit(); };
+  const listeners = new Set();
+  function emit() { listeners.forEach(fn => { try { fn(); } catch (e) { console.error(e); } }); }
+  window.addEventListener('storage', e => { if (e.key === KEY_B || e.key === KEY_X) emit(); });
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
+    : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+  function seedDemo() {
+    if (localStorage.getItem(KEY_B)) return;
+    const t = new Date(); const d = o => { const x = new Date(t); x.setDate(x.getDate() + o); return iso(x); };
+    const now = new Date().toISOString();
+    write(KEY_B, [
+      { id: uuid(), status: 'confirmed', source: 'studio', date: d(2), start_time: '09:30', end_time: '11:00', title: 'Palmar Elite U14 — League game', client_name: 'Maria Lopez', client_email: 'maria@example.com', sport: 'Soccer', team: 'Palmar Elite U14', location: 'Premier Sports Campus, Field 7', services: [{ id: 'individual', qty: 2 }], players: [{ name: 'Diego #10', amount: 100, paid: true }, { name: 'Sofia #4', amount: 100, paid: false }], amount: 200, paid: false, photographer: 'Henrik', created_at: now },
+      { id: uuid(), status: 'confirmed', source: 'studio', date: d(5), start_time: '17:00', end_time: '18:00', title: 'Speed & agility session', client_name: 'Coach Ryan', client_email: 'ryan@example.com', sport: 'Football', location: 'Lakewood Ranch HS', services: [{ id: 'trainer', qty: 1 }], players: [], amount: 200, paid: true, photographer: 'Son', created_at: now },
+      { id: uuid(), status: 'completed', source: 'studio', date: d(-6), start_time: '10:00', title: 'Lacrosse team day', client_name: 'Braden River Lax', sport: 'Lacrosse', team: 'Braden River U16', services: [{ id: 'team-game', qty: 1 }], players: [], amount: 400, paid: true, photographer: 'Henrik', created_at: now },
+      { id: uuid(), status: 'completed', source: 'studio', date: d(-20), start_time: '08:00', title: 'Tournament Saturday', client_name: 'Jenna Park', sport: 'Soccer', services: [{ id: 'group-game', qty: 4 }], players: [{ name: 'Ava', amount: 35, paid: true }, { name: 'Mila', amount: 35, paid: true }, { name: 'Zoe', amount: 35, paid: true }, { name: 'Lily', amount: 35, paid: true }], amount: 140, paid: true, photographer: 'Son', created_at: now },
+      { id: uuid(), status: 'completed', source: 'studio', date: d(-45), start_time: '18:30', title: 'Friday night lights', client_name: 'Tom Hale', sport: 'Football', services: [{ id: 'individual', qty: 1 }], players: [{ name: 'Jordan #22', amount: 100, paid: true }], amount: 100, paid: true, photographer: 'Henrik', created_at: now },
+      { id: uuid(), status: 'pending', source: 'website', date: d(9), start_time: '11:00', client_name: 'Chris Dunn', client_email: 'chris@example.com', client_phone: '(941) 555-0142', sport: 'Soccer', team: 'Sarasota FC U12', location: 'Twin Rivers Park', services: [{ id: 'individual', qty: 1 }], players: [{ name: 'Leo Dunn #7' }], client_message: 'First game of the spring season, would love action shots!', created_at: now }
+    ]);
+  }
+
+  function sortBookings(list) {
+    return list.slice().sort((a, b) => (a.date + (a.start_time || '99')).localeCompare(b.date + (b.start_time || '99')));
+  }
+
+  /* ── Public API ────────────────────────────────────────────── */
+  const store = {
+    mode: live ? 'live' : 'demo',
+    iso,
+
+    async getUser() {
+      if (!live) return { email: 'demo@premierstudiofl.com', demo: true };
+      const { data } = await sb.auth.getSession();
+      return data.session ? data.session.user : null;
+    },
+    async signIn(email, password) {
+      if (!live) return { email };
+      const { data, error } = await sb.auth.signInWithPassword({ email, password }); fail(error);
+      return data.user;
+    },
+    async sendReset(email) {
+      if (!live) return;
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      fail(error);
+    },
+    async updatePassword(password) {
+      if (!live) return;
+      const { error } = await sb.auth.updateUser({ password }); fail(error);
+    },
+    onAuthEvent(fn) { if (live) sb.auth.onAuthStateChange((evt, session) => fn(evt, session)); },
+    async signOut() { if (live) await sb.auth.signOut(); },
+    async isStaff() {
+      if (!live) return true;
+      const { data, error } = await sb.rpc('is_staff'); fail(error); return !!data;
+    },
+
+    async listBookings() {
+      if (!live) { seedDemo(); return sortBookings(read(KEY_B)); }
+      const { data, error } = await sb.from('bookings').select('*').order('date').order('start_time', { nullsFirst: false });
+      fail(error); return data;
+    },
+    async saveBooking(b) {
+      const row = Object.assign({}, b);
+      ['start_time', 'end_time', 'client_email', 'client_phone', 'title', 'team', 'location', 'sport', 'notes', 'photographer']
+        .forEach(k => { if (row[k] === '') row[k] = null; });
+      if (!live) {
+        const all = read(KEY_B);
+        if (!row.id) { row.id = uuid(); row.created_at = new Date().toISOString(); all.push(row); }
+        else { const i = all.findIndex(x => x.id === row.id); if (i >= 0) all[i] = Object.assign(all[i], row); else all.push(row); }
+        write(KEY_B, all); return row;
+      }
+      delete row.created_at; delete row.updated_at;
+      if (!row.id) delete row.id;
+      const { data, error } = await sb.from('bookings').upsert(row).select().single(); fail(error);
+      return data;
+    },
+    async deleteBooking(id) {
+      if (!live) { write(KEY_B, read(KEY_B).filter(x => x.id !== id)); return; }
+      const { error } = await sb.from('bookings').delete().eq('id', id); fail(error);
+    },
+
+    async listBlocked() {
+      if (!live) return read(KEY_X);
+      const { data, error } = await sb.from('blocked_days').select('*').order('date'); fail(error); return data;
+    },
+    async blockDay(date, reason) {
+      if (!live) { write(KEY_X, read(KEY_X).filter(x => x.date !== date).concat([{ date, reason }])); return; }
+      const { error } = await sb.from('blocked_days').upsert({ date, reason: reason || null }); fail(error);
+    },
+    async unblockDay(date) {
+      if (!live) { write(KEY_X, read(KEY_X).filter(x => x.date !== date)); return; }
+      const { error } = await sb.from('blocked_days').delete().eq('date', date); fail(error);
+    },
+
+    subscribe(fn) {
+      listeners.add(fn);
+      if (live) {
+        sb.channel('psfl-studio')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, () => fn())
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'blocked_days' }, () => fn())
+          .subscribe();
+      }
+    },
+
+    /* Visitor-facing */
+    async unavailableDays(from, to) {
+      if (!live) {
+        const out = read(KEY_X).filter(x => x.date >= from && x.date <= to).map(x => ({ date: x.date, reason: 'blocked' }));
+        const counts = {};
+        read(KEY_B).forEach(b => { if (b.status === 'confirmed') counts[b.date] = (counts[b.date] || 0) + 1; });
+        Object.keys(counts).forEach(d => { if (counts[d] >= 4 && d >= from && d <= to) out.push({ date: d, reason: 'full' }); });
+        return out;
+      }
+      const { data, error } = await sb.rpc('public_unavailable_days', { from_date: from, to_date: to });
+      fail(error); return data || [];
+    },
+    async requestBooking(payload) {
+      if (!live) {
+        seedDemo();
+        const all = read(KEY_B);
+        all.push({
+          id: uuid(), status: 'pending', source: 'website', date: payload.date, start_time: payload.start_time || null,
+          client_name: payload.client_name, client_email: payload.client_email, client_phone: payload.client_phone,
+          sport: payload.sport, team: payload.team, location: payload.location, title: payload.title,
+          services: payload.services, players: (payload.players || []).map(n => ({ name: n })),
+          client_message: payload.message, created_at: new Date().toISOString()
+        });
+        write(KEY_B, all); return 'demo';
+      }
+      const { data, error } = await sb.rpc('request_booking', { payload }); fail(error); return data;
+    }
+  };
+
+  window.PSFL = window.PSFL || {};
+  window.PSFL.store = store;
+})();
