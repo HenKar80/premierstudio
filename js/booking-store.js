@@ -182,9 +182,25 @@
       const { error } = await sb.from('galleries').delete().eq('id', g.id); fail(error);
     },
     async publicGallery(slug) {
-      if (!live) return read(KEY_G).find(g => g.slug === slug) || null;
+      if (!live) { const g = read(KEY_G).find(x => x.slug === slug); return g ? Object.assign({}, g, { payable: !!(g.download_url && g.price > 0) }) : null; }
       const { data, error } = await sb.rpc('public_gallery', { gallery_slug: slug }); fail(error);
       return (data && data[0]) || null;
+    },
+
+    // Payments run through the gallery-pay Edge Function (it holds the Stripe key).
+    async galleryPay(body) {
+      if (!live) {
+        const g = read(KEY_G).find(x => x.slug === body.slug);
+        if (body.action === 'checkout') return { url: `${location.pathname}?g=${encodeURIComponent(body.slug)}&session_id=cs_demo` };
+        return { download_url: (g && g.download_url) || 'https://www.dropbox.com/' };
+      }
+      const { data, error } = await sb.functions.invoke('gallery-pay', { body });
+      if (error) {
+        let msg = 'Something went wrong. Please try again.';
+        try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (e) { /* keep default */ }
+        throw new Error(msg);
+      }
+      return data;
     },
 
     /* Visitor-facing */

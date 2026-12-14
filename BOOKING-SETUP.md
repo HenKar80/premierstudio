@@ -52,4 +52,6 @@ Edit `services` in `js/booking-config.js` (the public page and the price estimat
 
 ## Photo galleries
 
-Run `supabase/galleries.sql` once in Supabase → SQL Editor (already done for premierstudio). In the studio, open a booking → **Gallery**, drop the full-size photos (the browser uploads small watermarked copies only), set the price and paste a Stripe Payment Link whose "after payment" message holds the Dropbox link. Copy the gallery link and send it to the client.
+Run `supabase/galleries.sql` once in Supabase → SQL Editor (already done for premierstudio). In the studio, open a booking → **Gallery**, drop the full-size photos (the browser uploads small watermarked copies only), set the price and paste the Dropbox link to the full-size photos. Copy the gallery link and send it to the client.
+
+Payments run through the Edge Function `supabase/functions/gallery-pay` (deployed in Supabase → Edge Functions, with "Verify JWT" off). Parents press **Pay**, pay on Stripe Checkout, come back to the gallery and get the Download button; the booking is marked paid. One-time setup: in Stripe → Developers → API keys, create a restricted key with only **Checkout Sessions: Write**, then add it in Supabase → Edge Functions → Secrets as `STRIPE_SECRET_KEY`. The Dropbox link is never sent to the page until Stripe confirms the payment.

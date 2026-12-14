@@ -33,6 +33,7 @@ h1{font-size:clamp(44px,9vw,120px);font-weight:500;letter-spacing:-0.045em;line-
 .bar p{flex:1;font-size:15px;color:var(--mut);line-height:1.35}
 .bar p b{display:block;color:var(--ink);font-weight:500;font-size:17px}
 .pay{flex:none;height:56px;padding:0 32px;background:var(--ink);color:#080808;border-radius:14px;font-weight:600;font-size:16px;white-space:nowrap;display:inline-flex;align-items:center}
+.pay.busy{opacity:.6}.pay[hidden]{display:none}
 .pay:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .lb{position:fixed;inset:0;background:rgba(0,0,0,.96);display:flex;align-items:center;justify-content:center;z-index:20}
 .lb[hidden]{display:none}
@@ -55,7 +56,7 @@ footer{padding:0 clamp(20px,4vw,64px) 140px;color:var(--mut);font-size:14px}
 <main id="app"><div class="state"><p>Loading your photos…</p></div></main>
 
 <div class="bar" id="bar" hidden>
-  <p><b>Full-resolution photos</b><span id="barS">Original files, no watermark, print quality</span></p>
+  <p><b id="barT">Full-resolution photos</b><span id="barS">Original files, no watermark, print quality</span></p>
   <a class="pay" id="pay" href="#"></a>
 </div>
 
@@ -92,12 +93,41 @@ footer{padding:0 clamp(20px,4vw,64px) 140px;color:var(--mut);font-size:14px}
     <footer>Questions? <a href="mailto:premierstudiofl@gmail.com">premierstudiofl@gmail.com</a></footer>`;
   app.querySelectorAll('.ph img').forEach(im => { if (im.complete) im.classList.add('in'); else im.onload = () => im.classList.add('in'); });
 
-  if (g.pay_url && /^https:\/\//.test(g.pay_url)) {
-    const price = g.price != null ? Number(g.price) : null;
-    $('#pay').textContent = price ? `Pay $${price.toLocaleString('en-US', { maximumFractionDigits: 2 })}` : 'Pay now';
-    $('#pay').href = g.pay_url;
-    $('#barS').textContent = 'No watermark. Download link right after you pay.';
-    $('#bar').hidden = false;
+  const params = new URLSearchParams(location.search), KEY = 'psfl_paid_' + g.slug;
+  const pay = $('#pay'), bar = $('#bar');
+  const price = Number(g.price) || 0;
+  const priceTxt = '$' + price.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* private mode */ }
+  function unlocked(url) {
+    try { localStorage.setItem(KEY, url); } catch (e) { /* private mode */ }
+    $('.kick').textContent = 'Paid. Thank you!';
+    $('#barT').textContent = 'Your full-resolution photos';
+    $('#barS').textContent = 'Original files, no watermark. Save this page to download again.';
+    pay.textContent = 'Download photos'; pay.href = url; pay.target = '_blank'; pay.rel = 'noopener'; pay.onclick = null;
+    bar.hidden = false;
+  }
+  if (params.get('session_id')) {
+    bar.hidden = false; $('#barT').textContent = 'Confirming your payment…'; $('#barS').textContent = ''; pay.hidden = true;
+    try {
+      const r = await store.galleryPay({ action: 'unlock', slug: g.slug, session_id: params.get('session_id') });
+      history.replaceState(null, '', location.pathname + '?g=' + encodeURIComponent(g.slug));
+      pay.hidden = false; unlocked(r.download_url);
+    } catch (e) {
+      pay.hidden = true; $('#barT').textContent = 'We could not confirm the payment yet';
+      $('#barS').textContent = 'Reload this page in a moment, or email premierstudiofl@gmail.com.';
+    }
+  } else if (saved) {
+    unlocked(saved);
+  } else if (g.payable && price > 0) {
+    pay.textContent = 'Pay ' + priceTxt; pay.href = '#';
+    $('#barS').textContent = 'No watermark. Download right after you pay.';
+    pay.onclick = async e => {
+      e.preventDefault(); if (pay.classList.contains('busy')) return;
+      pay.classList.add('busy'); pay.textContent = 'One moment…';
+      try { const r = await store.galleryPay({ action: 'checkout', slug: g.slug }); location.href = r.url; }
+      catch (err) { pay.classList.remove('busy'); pay.textContent = 'Pay ' + priceTxt; $('#barS').textContent = err.message; }
+    };
+    bar.hidden = false;
   }
 
   const lb = $('#lb'), img = $('#lbImg'); let cur = 0;

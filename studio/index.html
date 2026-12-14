@@ -220,17 +220,9 @@
 
       <div class="group">
         <label class="row"><span>Price</span><div class="money"><i>$</i><input type="number" id="galPrice" min="0" step="1" inputmode="decimal" placeholder="0"></div></label>
-        <label class="row"><span>Stripe link</span><input type="url" id="galPay" placeholder="https://buy.stripe.com/..." autocomplete="off"></label>
+        <label class="row"><span>Dropbox link</span><input type="url" id="galLink" placeholder="https://www.dropbox.com/..." autocomplete="off"></label>
       </div>
-      <details class="how">
-        <summary>How to make the Stripe link</summary>
-        <ol>
-          <li>In Stripe, go to Payment Links and tap New.</li>
-          <li>Add a product, for example "Game photos, Dec 20", with the price above.</li>
-          <li>Under After payment, choose "Show confirmation page" and paste your Dropbox link in the custom message, like "Here are your photos: link. Save this link."</li>
-          <li>Create the link, copy it, and paste it above.</li>
-        </ol>
-      </details>
+      <p class="gal-hint">Parents pay the price above by card or Apple Pay. Right after paying they get your Dropbox link, and this booking is marked Paid.</p>
 
       <div class="gal-actions">
         <button type="button" class="btn primary" id="galCopy">Copy gallery link</button>

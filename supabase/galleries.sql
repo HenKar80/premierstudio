@@ -1,8 +1,8 @@
 -- ─────────────────────────────────────────────────────────────
 -- Premier Studio FL — photo galleries (run once in Supabase → SQL Editor)
 -- Small watermarked previews live in the public "galleries" bucket.
--- Full-size photos stay in Dropbox; the Dropbox link lives in Stripe's
--- "after payment" message, never here.
+-- Full-size photos stay in Dropbox. The Dropbox link (download_url) is only
+-- handed out by the gallery-pay Edge Function after Stripe confirms payment.
 -- ─────────────────────────────────────────────────────────────
 
 create table if not exists public.galleries (
@@ -57,3 +57,23 @@ create policy "staff change gallery files" on storage.objects
 drop policy if exists "staff remove gallery files" on storage.objects;
 create policy "staff remove gallery files" on storage.objects
   for delete to authenticated using (bucket_id = 'galleries' and public.is_staff());
+
+-- ── Automatic payments (gallery-pay Edge Function) ─────────────
+-- The Dropbox link is stored here but never shown to the public;
+-- only the gallery-pay function hands it out after Stripe confirms payment.
+alter table public.galleries add column if not exists download_url text;
+alter table public.galleries add column if not exists paid_at timestamptz;
+
+drop function if exists public.public_gallery(text);
+create or replace function public.public_gallery(gallery_slug text)
+returns table (slug text, title text, subtitle text, price numeric, payable boolean, photos jsonb)
+language sql stable security definer set search_path = public
+as $$
+  select g.slug, g.title, g.subtitle, g.price,
+         (g.download_url is not null and coalesce(g.price, 0) > 0) as payable, g.photos
+  from public.galleries g where g.slug = gallery_slug;
+$$;
+grant execute on function public.public_gallery(text) to anon, authenticated;
+
+-- The gallery-pay Edge Function runs as service_role: let it read galleries and mark them (and their booking) paid.
+grant select, update on public.galleries, public.bookings to service_role;
