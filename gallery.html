@@ -37,8 +37,10 @@ h1{font-size:clamp(44px,9vw,120px);font-weight:500;letter-spacing:-0.045em;line-
 .lb{position:fixed;inset:0;background:rgba(0,0,0,.96);display:flex;align-items:center;justify-content:center;z-index:20}
 .lb[hidden]{display:none}
 .lb img{max-height:88vh;max-width:92vw;width:auto;height:auto}
-.lb button{position:absolute;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:rgba(255,255,255,.08)}
-.lb .x{top:calc(16px + env(safe-area-inset-top));right:16px}.lb .prev{left:16px}.lb .next{right:16px}
+.lb button{position:absolute;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;background:rgba(255,255,255,.08);transition:background .15s}
+.lb button:hover{background:rgba(255,255,255,.16)}
+.lb button svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lb .x{top:calc(16px + env(safe-area-inset-top));right:16px}.lb .prev{left:16px;top:calc(50% - 24px)}.lb .next{right:16px;top:calc(50% - 24px)}
 .state{min-height:70vh;display:flex;flex-direction:column;justify-content:center;padding:0 clamp(20px,4vw,64px)}
 .state h1{font-size:clamp(36px,6vw,72px)}
 .state p{color:var(--mut);margin-top:18px;font-size:17px}
@@ -59,9 +61,9 @@ footer{padding:0 clamp(20px,4vw,64px) 140px;color:var(--mut);font-size:14px}
 
 <div class="lb" id="lb" hidden>
   <img id="lbImg" alt="">
-  <button class="x" id="lbX" aria-label="Close">×</button>
-  <button class="prev" id="lbP" aria-label="Previous photo">‹</button>
-  <button class="next" id="lbN" aria-label="Next photo">›</button>
+  <button class="x" id="lbX" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button class="prev" id="lbP" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.25 5.5L8.75 12l6.5 6.5"/></svg></button>
+  <button class="next" id="lbN" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.75 5.5L15.25 12l-6.5 6.5"/></svg></button>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

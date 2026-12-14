@@ -521,7 +521,7 @@
   function renderGal() {
     const g = G.g, ph = g ? g.photos : [];
     $('#galCount').textContent = ph.length ? `${ph.length} photo${ph.length > 1 ? 's' : ''}` : '';
-    $('#galThumbs').innerHTML = ph.map((p, i) => `<div class="thumb"><img src="${esc(store.photoUrl(p.path))}" alt="" loading="lazy"><button type="button" class="x" data-rm="${i}" aria-label="Remove photo">×</button></div>`).join('');
+    $('#galThumbs').innerHTML = ph.map((p, i) => `<div class="thumb"><img src="${esc(store.photoUrl(p.path))}" alt="" loading="lazy"><button type="button" class="x" data-rm="${i}" aria-label="Remove photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>`).join('');
     const ready = !!(g && g.id);
     $('#galCopy').disabled = !ready || !ph.length;
     $('#galOpen').hidden = !ready || !ph.length;
