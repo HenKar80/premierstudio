@@ -6,6 +6,9 @@
 (function () {
   const cfg = window.PSFL_CONFIG || {};
   const live = !!(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase);
+  // Remember if we arrived from an invite or password-reset email link,
+  // before supabase-js reads and clears the address bar.
+  const needsPassword = /type=(invite|recovery)/.test(location.hash);
   const sb = live ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
 
   const pad = n => String(n).padStart(2, '0');
@@ -49,6 +52,7 @@
   /* ── Public API ────────────────────────────────────────────── */
   const store = {
     mode: live ? 'live' : 'demo',
+    needsPassword: live && needsPassword,
     iso,
 
     async getUser() {

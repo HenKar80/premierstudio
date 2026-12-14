@@ -6,8 +6,8 @@ window.PSFL_CONFIG = {
   // From Supabase → Project Settings → API. The "anon public" key is
   // designed to be public; it can only do what the database rules allow.
   // Leave both empty to run in demo mode (data stays in this browser only).
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  supabaseUrl: 'https://sllgbmiswgzxewrwxrjj.supabase.co',
+  supabaseAnonKey: 'sb_publishable_M-rLXxWm6P8OBnsUd58iAA_U-jst_RN',
 
   // New website requests are also emailed to you through your Formspree form.
   formspreeEndpoint: 'https://formspree.io/f/xzdqezkq',

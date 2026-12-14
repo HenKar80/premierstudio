@@ -63,7 +63,8 @@
     if (store.mode === 'demo') { $('#demoBanner').hidden = false; return enterApp(); }
     store.onAuthEvent(evt => { if (evt === 'PASSWORD_RECOVERY') { showLogin(); $('#loginForm').hidden = true; $('#newPwForm').hidden = false; } });
     const user = await store.getUser().catch(() => null);
-    if (user && !location.hash.includes('type=recovery')) return checkStaff();
+    if (user && store.needsPassword) { showLogin(); $('#loginForm').hidden = true; $('#newPwForm').hidden = false; return; }
+    if (user) return checkStaff();
     showLogin();
   }
   function showLogin() { $('#app').hidden = true; $('#login').hidden = false; }
