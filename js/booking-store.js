@@ -114,6 +114,16 @@
       if (!live) { write(KEY_X, read(KEY_X).filter(x => x.date !== date).concat([{ date, reason }])); return; }
       const { error } = await sb.from('blocked_days').upsert({ date, reason: reason || null }); fail(error);
     },
+    async blockDays(dates, reason) {
+      if (!dates.length) return;
+      if (!live) { write(KEY_X, read(KEY_X).filter(x => !dates.includes(x.date)).concat(dates.map(date => ({ date, reason })))); return; }
+      const { error } = await sb.from('blocked_days').upsert(dates.map(date => ({ date, reason: reason || null }))); fail(error);
+    },
+    async unblockDays(dates) {
+      if (!dates.length) return;
+      if (!live) { write(KEY_X, read(KEY_X).filter(x => !dates.includes(x.date))); return; }
+      const { error } = await sb.from('blocked_days').delete().in('date', dates); fail(error);
+    },
     async unblockDay(date) {
       if (!live) { write(KEY_X, read(KEY_X).filter(x => x.date !== date)); return; }
       const { error } = await sb.from('blocked_days').delete().eq('date', date); fail(error);

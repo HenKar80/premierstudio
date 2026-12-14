@@ -136,9 +136,10 @@
   $('#moreBtn').addEventListener('click', e => {
     e.stopPropagation();
     const r = e.currentTarget.getBoundingClientRect();
-    menu(`<button data-a="fs">${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>
+    menu(`<button data-a="off">Time off</button><button data-a="fs">${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>
       <a href="../booking.html" target="_blank" rel="noopener">Open public booking page</a>
       ${store.mode === 'live' ? '<button data-a="out">Sign out</button>' : ''}`, r.right - 220, r.bottom + 6, async a => {
+      if (a === 'off') openOff();
       if (a === 'fs') toggleFS();
       if (a === 'out') { await store.signOut(); location.reload(); }
     });
@@ -216,7 +217,7 @@
       const items = map[S.sel] || [], off = blk[S.sel];
       h += `<div class="agenda"><div class="ag-head"><b>${esc(longDate(S.sel))}</b>${off ? `<span>${esc(off.reason || 'Unavailable')}</span>` : ''}</div>
         ${items.length ? `<div class="rows">${items.map(itemHTML).join('')}</div>` : `<p class="ag-empty">${off ? 'You marked this day unavailable.' : 'Nothing booked yet.'}</p>`}
-        <div class="ag-actions"><button class="btn primary" data-new="${S.sel}">Add booking</button><button class="text-btn" data-block="${S.sel}">${off ? 'Make available again' : 'Mark unavailable'}</button></div></div>`;
+        <div class="ag-actions"><button class="btn primary" data-new="${S.sel}">Add booking</button>${off ? `<button class="text-btn" data-block="${S.sel}">Make available again</button>` : `<button class="text-btn" data-off="${S.sel}">Time off</button>`}</div></div>`;
     }
     return h;
   }
@@ -285,6 +286,8 @@
   $('#calBody').addEventListener('click', e => {
     const nb = e.target.closest('[data-new]');
     if (nb) return openBooking(null, nb.dataset.new);
+    const ob = e.target.closest('[data-off]');
+    if (ob) return openOff(ob.dataset.off);
     const bl = e.target.closest('[data-block]');
     if (bl) return toggleBlock(bl.dataset.block, !blockedMap()[bl.dataset.block]);
     if (phone() && S.cal === 'month') {
@@ -312,8 +315,8 @@
   });
   function dayMenu(date, x, y) {
     const off = blockedMap()[date];
-    menu(`<div class="mh">${esc(longDate(date))}</div><button data-a="new">New booking</button><button data-a="${off ? 'unblock' : 'block'}">${off ? 'Make available again' : 'Mark unavailable'}</button>`, x, y, a => {
-      if (a === 'new') openBooking(null, date); else toggleBlock(date, a === 'block');
+    menu(`<div class="mh">${esc(longDate(date))}</div><button data-a="new">New booking</button><button data-a="${off ? 'unblock' : 'block'}">${off ? 'Make available again' : 'Mark unavailable'}</button>${off ? '' : '<button data-a="off">Time off from this day…</button>'}`, x, y, a => {
+      if (a === 'new') openBooking(null, date); else if (a === 'off') openOff(date); else toggleBlock(date, a === 'block');
     });
   }
   async function toggleBlock(date, block) {
@@ -322,6 +325,69 @@
       toast(block ? 'Day marked unavailable' : 'Day is available again'); reload();
     } catch (e) { toast(e.message, true); }
   }
+
+  /* ── Time off ────────────────────────────────────────────── */
+  const OF = $('#offForm');
+  function offRanges() {
+    const t = todayISO(), days = S.blocked.filter(b => b.date >= t).sort((a, b) => a.date.localeCompare(b.date));
+    const out = [];
+    days.forEach(b => {
+      const last = out[out.length - 1];
+      if (last && iso(addDays(parse(last.to), 1)) === b.date && (last.reason || '') === (b.reason || '')) { last.to = b.date; last.dates.push(b.date); }
+      else out.push({ from: b.date, to: b.date, reason: b.reason, dates: [b.date] });
+    });
+    return out;
+  }
+  const rangeText = r => {
+    const a = parse(r.from), z = parse(r.to), md = d => `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
+    return r.from === r.to ? `${DOW[a.getDay()]}, ${md(a)}` : a.getMonth() === z.getMonth() ? `${md(a)} – ${z.getDate()}` : `${md(a)} – ${md(z)}`;
+  };
+  function renderOffList() {
+    const rs = offRanges();
+    $('#offListLabel').hidden = !rs.length;
+    $('#offList').innerHTML = rs.map((r, i) => `<div class="row"><span>${esc(rangeText(r))}${r.reason && r.reason !== 'Unavailable' ? ` <small>${esc(r.reason)}</small>` : ''}</span><button type="button" class="text-btn danger" data-rm="${i}">Remove</button></div>`).join('');
+  }
+  function openOff(date) {
+    OF.reset(); $('#offMsg').textContent = '';
+    if (date) { OF.from.value = date; OF.to.value = date; }
+    renderOffList();
+    $('#scrim').hidden = false; $('#offSheet').hidden = false;
+    S.offOpen = true;
+  }
+  function closeOff() { $('#offSheet').hidden = true; $('#scrim').hidden = true; S.offOpen = false; }
+  $('#offBtn').addEventListener('click', () => openOff());
+  $('#offCancel').addEventListener('click', closeOff);
+  $('#scrim').addEventListener('click', () => { if (S.offOpen) closeOff(); });
+  $('#offChips').addEventListener('click', e => {
+    const q = e.target.closest('[data-q]'); if (!q) return;
+    const n = new Date(); n.setHours(0, 0, 0, 0);
+    let sat = addDays(n, (6 - n.getDay() + 7) % 7);
+    if (n.getDay() === 0) sat = addDays(n, -1);
+    if (q.dataset.q === 'next') sat = addDays(sat, 7);
+    const from = n > sat ? n : sat;
+    OF.from.value = iso(from); OF.to.value = iso(addDays(sat, 1));
+  });
+  OF.from.addEventListener('change', () => { if (!OF.to.value || OF.to.value < OF.from.value) OF.to.value = OF.from.value; });
+  OF.addEventListener('submit', async e => {
+    e.preventDefault();
+    const a = OF.from.value, z = OF.to.value || a, msg = $('#offMsg');
+    if (!a) { msg.textContent = 'Pick the first day.'; return; }
+    if (z < a) { msg.textContent = 'The last day is before the first day.'; return; }
+    const dates = []; for (let d = parse(a); iso(d) <= z; d = addDays(d, 1)) dates.push(iso(d));
+    if (dates.length > 120) { msg.textContent = 'That is more than 120 days. Pick a shorter stretch.'; return; }
+    const clash = S.bookings.filter(b => ['confirmed', 'pending'].includes(b.status) && b.date >= a && b.date <= z);
+    if (clash.length && !(await ask(`${clash.length} booking${clash.length > 1 ? 's are' : ' is'} already on those days. Block them anyway?`, 'Block anyway'))) return;
+    try {
+      await store.blockDays(dates, OF.reason.value.trim() || 'Time off');
+      closeOff(); toast(dates.length === 1 ? 'Day blocked' : `${dates.length} days blocked`); reload();
+    } catch (err) { msg.textContent = err.message; }
+  });
+  $('#offList').addEventListener('click', async e => {
+    const b = e.target.closest('[data-rm]'); if (!b) return;
+    const r = offRanges()[+b.dataset.rm]; if (!r) return;
+    try { await store.unblockDays(r.dates); toast('Time off removed'); await reload(); renderOffList(); }
+    catch (err) { toast(err.message, true); }
+  });
 
   /* ── Requests ────────────────────────────────────────────── */
   function renderRequests() {
