@@ -38,14 +38,13 @@ Done. Open `premierstudiofl.com/studio/` and sign in.
 
 ## Daily use
 
-- **Add a booking:** click any day (or an hour in week view), or press `N`.
-- **Earnings:** add players and what each paid; the total fills in. Toggle *Paid* per player or for the whole booking. Pick a package and click *use* to fill in the price list amount.
-- **Website requests:** the *Requests* tab (yellow badge) lists them. **Approve** moves it onto the calendar as confirmed (and fills in the estimated price), then offers a ready-made confirmation email. **Decline** hides it. You also get an email from Formspree for each new request.
-- **Block a day** (vacation, already booked elsewhere): right-click a day (long-press on phone) → *Block day*. Visitors can't pick it. A day with 4 confirmed sessions is also closed automatically.
-- **Earnings tab:** week / month / year totals, collected vs. outstanding, by service, shooter and sport, and **Export CSV** for taxes.
-- **Clients tab:** everyone you've shot, sessions, lifetime earnings and money owed.
-- Shortcuts: `N` new · `T` today · `←/→` move · `M/W/L` month/week/list · `F` fullscreen · `/` search.
-- Add `/studio/` to your phone's home screen for an app-like shortcut.
+- **Add a booking:** click any day (or an hour in week view), or click **New booking**. Type the client, pick the service and the amount fills in. Everything else is under *More details*.
+- **Players and money:** under *More details → Players*, add each player and what they paid. Tap *Owes/Paid* per player, or flip *Paid* for the whole booking.
+- **Requests:** the *Requests* tab lists what clients sent from the booking page. **Accept** puts it on the calendar with the price filled in, then offers a ready-made confirmation email. **Decline** removes it. Formspree also emails you each new request.
+- **Unavailable days:** right-click a day → *Mark unavailable*, or use the link at the bottom of a new booking. Clients can't pick that day. A day with 4 confirmed sessions also closes automatically.
+- **Earnings:** week / month / year totals, paid vs. owed, and an export for taxes. Tap *Owed* on a row to mark it paid.
+- **Full screen:** the ⋯ menu top right, or press `F`. Other shortcuts: `N` new · `T` today · `←/→` move · `M/W/L` month/week/list.
+- On a phone, add `/studio/` to your home screen and it opens like an app.
 
 ## Changing services or prices
 
