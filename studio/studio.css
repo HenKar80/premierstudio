@@ -279,12 +279,14 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 
 /* Phone + small tablet */
 @media (max-width:860px){
-  body{overflow:auto;font-size:16px;}
+  body{overflow:visible;overflow-x:clip;font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+  input,select,textarea,.row input,.row select,.input,.player input,.group textarea,.search input{font-size:16px !important;}
   .app{height:auto;min-height:100dvh;}
   .view{flex:none;}
-  .nav{padding:1.3rem 1.5rem 0.8rem;}
-  .tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(8,8,8,0.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);justify-content:space-around;gap:0;padding:1rem 0 calc(1rem + env(safe-area-inset-bottom));}
-  .tab{border-bottom:none;}
+  .nav{padding:calc(1.3rem + env(safe-area-inset-top)) 1.5rem 0.8rem;}
+  .nav-more{margin-right:-0.3rem;}
+  .tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(8,8,8,0.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);justify-content:space-between;gap:0;padding:1.1rem 1.6rem calc(1.6rem + env(safe-area-inset-bottom));}
+  .tab{border-bottom:none;letter-spacing:0.16em;}
   .nav-book{padding:0.55rem 1rem;font-size:0.65rem;letter-spacing:0.12em;}
   .nav-book .long{display:none;}
   .nav-link{display:none;}
@@ -294,7 +296,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
   .search{display:none;}
   #calSeg [data-cal=week]{display:none;}
   .seg button{height:34px;padding:0 1.1rem;}
-  .cal{flex:none;padding:0 1.5rem calc(7rem + env(safe-area-inset-bottom));}
+  .cal{flex:none;padding:0 1.5rem calc(9rem + env(safe-area-inset-bottom));}
   .month{flex:none;}
   .dow{border-bottom:none;}
   .dow div{text-align:center;padding:0 0 0.8rem;font-size:0.72rem;}
@@ -309,7 +311,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
   .day .ev-line ~ .ev-line{display:none;}
   .ev-line .t,.ev-line .n,.off-label,.more-line{display:none;}
   .ev-line .dot{width:5px;height:5px;}
-  .page{flex:none;padding:0 1.5rem calc(7rem + env(safe-area-inset-bottom));}
+  .page{flex:none;padding:0 1.5rem calc(9rem + env(safe-area-inset-bottom));}
   .list{border-top:none;}
   .list-day{grid-template-columns:1fr;gap:0.6rem;padding:1.4rem 0;}
   .list-day:first-child{border-top:1px solid var(--line);}
