@@ -107,6 +107,7 @@
     setCal(S.cal, true);
     await reload();
     store.subscribe(debounce(reload, 300));
+    store.cleanupGalleries(30).catch(e => console.warn('Gallery cleanup', e));
     if (location.hash === '#requests' || /view=requests/.test(location.hash)) setView('requests');
   }
   async function reload() {
@@ -527,6 +528,7 @@
     $('#galOpen').hidden = !ready || !ph.length;
     if (ready) $('#galOpen').href = galUrl(g);
     $('#galDelete').hidden = !ready;
+    if (g && g.paid_at && !ph.length) { $('#galMsg').classList.remove('ok'); $('#galMsg').textContent = 'Paid. Previews were removed 30 days after payment to save space.'; }
   }
   async function openGallery(b) {
     G.b = b; G.g = null; $('#galMsg').textContent = ''; $('#galMsg').classList.remove('ok');
