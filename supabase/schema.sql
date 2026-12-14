@@ -84,6 +84,12 @@ drop policy if exists "staff manage blocked days" on public.blocked_days;
 create policy "staff manage blocked days" on public.blocked_days
   for all to authenticated using (public.is_staff()) with check (public.is_staff());
 
+-- Table access for logged-in users (the rules above still decide which rows).
+-- Visitors (anon) get no table access at all.
+revoke all on public.staff, public.bookings, public.blocked_days from anon;
+grant select on public.staff to authenticated;
+grant select, insert, update, delete on public.bookings, public.blocked_days to authenticated;
+
 -- Visitors never touch the tables directly. They can only call the two
 -- functions below, which expose nothing private.
 
@@ -155,6 +161,7 @@ $$;
 
 revoke all on function public.request_booking(jsonb) from public;
 revoke all on function public.public_unavailable_days(date, date) from public;
+grant execute on function public.is_staff() to authenticated;
 grant execute on function public.request_booking(jsonb) to anon, authenticated;
 grant execute on function public.public_unavailable_days(date, date) to anon, authenticated;
 
