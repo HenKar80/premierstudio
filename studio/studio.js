@@ -394,9 +394,20 @@
     } catch (e) { toast(e.message, true); }
   }
   async function decline(b, fromDrawer) {
-    if (!confirm(`Decline the request from ${b.client_name}?`)) return;
+    if (!(await ask(`Decline the request from ${b.client_name}?`, 'Decline'))) return;
     try { await store.saveBooking(Object.assign({}, b, { status: 'declined' })); toast('Request declined'); if (fromDrawer) closeDrawer(); reload(); }
     catch (e) { toast(e.message, true); }
+  }
+  function ask(msg, okLabel) {
+    return new Promise(resolve => {
+      const m = $('#dayMenu');
+      m.innerHTML = `<div class="ph">${esc(msg)}</div><button data-ok style="color:var(--red)">${esc(okLabel)}</button><button data-no>Cancel</button>`;
+      m.hidden = false; m.style.left = (innerWidth / 2 - 120) + 'px'; m.style.top = (innerHeight / 2 - 60) + 'px';
+      m.onclick = ev => {
+        if (ev.target.dataset.ok !== undefined) { m.hidden = true; resolve(true); }
+        if (ev.target.dataset.no !== undefined) { m.hidden = true; resolve(false); }
+      };
+    });
   }
   function offerEmail(b) {
     const m = $('#dayMenu');
@@ -560,7 +571,7 @@
   $('#approveBtn').addEventListener('click', () => { const r = collect(); approve(r, true); });
   $('#declineBtn').addEventListener('click', () => decline(collect(), true));
   $('#deleteBtn').addEventListener('click', async () => {
-    if (!S.editing || !confirm('Delete this booking for good?')) return;
+    if (!S.editing || !(await ask('Delete this booking for good?', 'Delete'))) return;
     try { await store.deleteBooking(S.editing.id); toast('Deleted'); closeDrawer(); reload(); } catch (e) { toast(e.message, true); }
   });
   $('#newBtn').addEventListener('click', () => openBooking(null, S.view === 'calendar' && S.cal !== 'list' && S.cursor > new Date() ? iso(S.cursor) : todayISO()));

@@ -17,8 +17,11 @@
 
   /* ── Demo store (localStorage) ─────────────────────────────── */
   const KEY_B = 'psfl_demo_bookings', KEY_X = 'psfl_demo_blocked';
-  const read = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
-  const write = (k, v) => { localStorage.setItem(k, JSON.stringify(v)); emit(); };
+  const mem = {};
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return k in mem ? mem[k] : null; } };
+  const lsSet = (k, v) => { mem[k] = v; try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: keep in memory */ } };
+  const read = k => { try { return JSON.parse(lsGet(k)) || []; } catch (e) { return []; } };
+  const write = (k, v) => { lsSet(k, JSON.stringify(v)); emit(); };
   const listeners = new Set();
   function emit() { listeners.forEach(fn => { try { fn(); } catch (e) { console.error(e); } }); }
   window.addEventListener('storage', e => { if (e.key === KEY_B || e.key === KEY_X) emit(); });
@@ -26,7 +29,7 @@
     : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2));
 
   function seedDemo() {
-    if (localStorage.getItem(KEY_B)) return;
+    if (lsGet(KEY_B)) return;
     const t = new Date(); const d = o => { const x = new Date(t); x.setDate(x.getDate() + o); return iso(x); };
     const now = new Date().toISOString();
     write(KEY_B, [

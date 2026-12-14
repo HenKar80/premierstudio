@@ -424,7 +424,7 @@ footer a{color:var(--gray);text-decoration:none;}
     };
     const btn = $('#submitBtn'); btn.disabled = true; btn.textContent = 'Sending…';
     try {
-      const localDemo = store.mode === 'demo' && /^(localhost|127\.|file)/.test(location.hostname || 'file');
+      const localDemo = store.mode === 'demo' && (cfg.preview || /^(localhost|127\.|file)/.test(location.hostname || 'file'));
       if (store.mode === 'live' || localDemo) await store.requestBooking(payload);
       if (!localDemo) await notify(payload, store.mode === 'live');
       done(payload);

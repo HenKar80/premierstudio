@@ -12,6 +12,9 @@ window.PSFL_CONFIG = {
   // New website requests are also emailed to you through your Formspree form.
   formspreeEndpoint: 'https://formspree.io/f/xzdqezkq',
 
+  // true = preview build: website requests stay in the browser, no emails are sent.
+  preview: false,
+
   // Who can be assigned to shoot a booking.
   photographers: ['Henrik', 'Son'],
 
