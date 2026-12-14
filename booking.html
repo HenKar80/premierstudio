@@ -95,6 +95,8 @@ h1{font-size:clamp(2.6rem,6vw,4.2rem);font-weight:500;line-height:1;letter-spaci
 .btn-back{font-size:0.95rem;color:var(--muted);}
 .btn-back:hover{color:var(--white);}
 .err{color:var(--red);font-size:0.9rem;min-height:1.3em;}
+.ast{font-style:normal;color:var(--muted);margin-left:0.15em;}
+.sports{margin-top:0.6rem;}
 
 .recap{border-top:1px solid var(--line);margin:0 0 2.5rem;}
 .recap div{display:flex;justify-content:space-between;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--line);font-size:1rem;}
@@ -144,10 +146,9 @@ footer a{text-decoration:none;color:var(--white);}
     </div>
     <div class="cal" id="cal"></div>
     <div class="times" id="timeRow" hidden>
-      <p>What time? Skip it if you're not sure yet.</p>
+      <p>What time does the game start? <em class="ast" aria-hidden="true">*</em></p>
       <div class="chips" id="quickTimes">
-        <button class="chip" data-t="08:00">Morning</button><button class="chip" data-t="12:00">Afternoon</button><button class="chip" data-t="17:00">Evening</button>
-        <label class="chip" id="exactTime">Exact <input type="time" id="startTime" step="900" aria-label="Exact time"></label>
+        <label class="chip" id="exactTime">Start time <input type="time" id="startTime" step="900" aria-label="Start time" required></label>
       </div>
     </div>
     <div class="actions"><span></span><button class="btn" id="next1" disabled>Continue</button></div>
@@ -169,11 +170,16 @@ footer a{text-decoration:none;color:var(--white);}
     <h1>Who are we looking for?</h1>
     <p class="sum" id="sum3"></p>
     <div class="fg">
+      <label>What sport? <em class="ast" aria-hidden="true">*</em></label>
+      <div class="chips sports" id="sportChips"></div>
+    </div>
+    <div class="fg">
       <label>Player name and jersey number</label>
       <div class="player-list" id="playerList"></div>
       <button type="button" class="add-link" id="addP">+ Add another player</button>
     </div>
-    <div class="fg"><label for="fLoc">What field are you playing on?</label><input id="fLoc" name="location" placeholder="Field name, park or address"></div>
+    <div class="fg"><label for="fLoc">What field are you playing on? <em class="ast" aria-hidden="true">*</em></label><input id="fLoc" name="location" placeholder="Field name, park or address" required></div>
+    <p class="err" id="err3" role="alert"></p>
     <div class="actions"><button class="btn-back" data-back>Back</button><button class="btn" id="next3">Continue</button></div>
   </section>
 
@@ -183,8 +189,8 @@ footer a{text-decoration:none;color:var(--white);}
     <h1>How do we reach you?</h1>
     <p class="sum" id="sum4"></p>
     <form id="reqForm" novalidate>
-      <div class="fg"><label for="fName">Your name</label><input id="fName" name="client_name" autocomplete="name" placeholder="Alex Johnson" required></div>
-      <div class="fg"><label for="fEmail">Email</label><input id="fEmail" name="client_email" type="email" autocomplete="email" placeholder="alex@email.com" required></div>
+      <div class="fg"><label for="fName">Your name <em class="ast" aria-hidden="true">*</em></label><input id="fName" name="client_name" autocomplete="name" placeholder="Alex Johnson" required></div>
+      <div class="fg"><label for="fEmail">Email <em class="ast" aria-hidden="true">*</em></label><input id="fEmail" name="client_email" type="email" autocomplete="email" placeholder="alex@email.com" required></div>
       <div class="fg"><label for="fPhone">Phone (optional)</label><input id="fPhone" name="client_phone" type="tel" autocomplete="tel" placeholder="(941) 555-0123"></div>
       <div class="fg"><label for="fMsg">Anything else? (optional)</label><textarea id="fMsg" name="message" placeholder="Team, opponent, shots you'd love…"></textarea></div>
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -226,7 +232,7 @@ footer a{text-decoration:none;color:var(--white);}
   const last = new Date(today); last.setDate(last.getDate() + (cfg.bookingWindowDays || 180));
   const TIMES = { '08:00': 'Morning', '12:00': 'Afternoon', '17:00': 'Evening' };
 
-  const B = { date: null, time: '', services: {}, step: 1 };
+  const B = { date: null, time: '', sport: '', services: {}, step: 1 };
   let view = new Date(first.getFullYear(), first.getMonth(), 1);
   const unavailable = {}, fetched = new Set();
 
@@ -271,19 +277,14 @@ footer a{text-decoration:none;color:var(--white);}
     const b = e.target.closest('[data-d]'); if (!b || b.disabled) return;
     B.date = b.dataset.d; draw();
     const tr = $('#timeRow'); if (tr.hidden) { tr.hidden = false; tr.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
-    $('#next1').disabled = false;
+    syncNext1();
   });
+  const syncNext1 = () => { $('#next1').disabled = !(B.date && B.time); };
   $('#prevM').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderCal(); });
   $('#nextM').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderCal(); });
-  $('#quickTimes').addEventListener('click', e => {
-    const q = e.target.closest('[data-t]'); if (!q) return;
-    const same = B.time === q.dataset.t;
-    B.time = same ? '' : q.dataset.t; $('#startTime').value = '';
-    $$('#quickTimes .chip').forEach(x => x.classList.toggle('on', !same && x === q));
-  });
   $('#startTime').addEventListener('input', e => {
     B.time = e.target.value;
-    $$('#quickTimes .chip').forEach(x => x.classList.toggle('on', x.id === 'exactTime' && !!B.time));
+    $('#exactTime').classList.toggle('on', !!B.time); syncNext1();
   });
   $('#next1').addEventListener('click', () => go(2));
 
@@ -324,7 +325,18 @@ footer a{text-decoration:none;color:var(--white);}
     $$('.p-in').forEach((el, i) => { if (i >= want && !el.value) el.remove(); });
   }
   $('#addP').addEventListener('click', () => addPlayerInput().focus());
-  $('#next3').addEventListener('click', () => go(4));
+  $('#sportChips').innerHTML = cfg.sports.map(s => `<button type="button" class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+  $('#sportChips').addEventListener('click', e => {
+    const c = e.target.closest('[data-s]'); if (!c) return;
+    B.sport = c.dataset.s; $$('#sportChips .chip').forEach(x => x.classList.toggle('on', x === c)); $('#err3').textContent = '';
+  });
+  $('#fLoc').addEventListener('input', () => { $('#err3').textContent = ''; });
+  $('#next3').addEventListener('click', () => {
+    const err = $('#err3');
+    if (!B.sport) { err.textContent = 'Please pick the sport.'; return; }
+    if (!$('#fLoc').value.trim()) { err.textContent = 'Please tell us which field you play on.'; return $('#fLoc').focus(); }
+    err.textContent = ''; go(4);
+  });
 
   /* Summary line */
   const estimate = () => Object.entries(B.services).reduce((t, [id, q]) => { const s = cfg.services.find(x => x.id === id); return t + (s ? s.price * q : 0); }, 0);
@@ -348,7 +360,7 @@ footer a{text-decoration:none;color:var(--white);}
     const players = $$('.p-in').map(i => i.value.trim()).filter(Boolean);
     const payload = {
       date: B.date, start_time: B.time || '', client_name: f.client_name.value.trim(), client_email: f.client_email.value.trim(),
-      client_phone: f.client_phone.value.trim(), sport: '', team: '', location: $('#fLoc').value.trim(),
+      client_phone: f.client_phone.value.trim(), sport: B.sport, team: '', location: $('#fLoc').value.trim(),
       services: Object.entries(B.services).map(([id, qty]) => ({ id, qty })), players, message: f.message.value.trim(),
       title: players[0] || ''
     };
@@ -359,7 +371,7 @@ footer a{text-decoration:none;color:var(--white);}
       if (!localDemo) await notify(payload, store.mode === 'live');
       $('#doneName').textContent = payload.client_name.split(' ')[0];
       const est = estimate();
-      $('#recap').innerHTML = [['When', dayText()], ['Package', svcText().join(', ')], ['Players', players.join(', ')], ['Field', payload.location], ['Estimate', est ? money(est) : '']]
+      $('#recap').innerHTML = [['When', dayText()], ['Package', svcText().join(', ')], ['Sport', payload.sport], ['Players', players.join(', ')], ['Field', payload.location], ['Estimate', est ? money(est) : '']]
         .filter(r => r[1]).map(r => `<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('');
       go(5);
     } catch (ex) {
@@ -374,7 +386,7 @@ footer a{text-decoration:none;color:var(--white);}
       _subject: `New booking request — ${p.client_name} · ${p.date}`,
       name: p.client_name, email: p.client_email, phone: p.client_phone, date: dayText(),
       package: svcText().join(', '), estimate: estimate() ? money(estimate()) : 'Custom',
-      field: p.location, players: p.players.join(', '), message: p.message,
+      sport: p.sport, field: p.location, players: p.players.join(', '), message: p.message,
       review: saved ? 'Accept it in your studio calendar: ' + location.origin + '/studio/#requests' : 'Reply to this email to confirm.'
     };
     const res = await fetch(cfg.formspreeEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) }).catch(() => null);

@@ -40,5 +40,14 @@ window.PSFL_CONFIG = {
   // Location suggestions lean toward places near here (Lakewood Ranch, FL).
   placesNear: { lat: 27.40, lon: -82.40 },
 
-  sports: ['Soccer', 'Football', 'Lacrosse', 'Basketball', 'Baseball', 'Other']
+  sports: ['Soccer', 'Football', 'Lacrosse', 'Basketball', 'Baseball', 'Other'],
+
+  // Suggested player positions per sport (you can still type anything).
+  positions: {
+    Soccer: ['Goalkeeper', 'Defender', 'Center back', 'Full back', 'Midfielder', 'Winger', 'Forward', 'Striker'],
+    Football: ['Quarterback', 'Running back', 'Wide receiver', 'Tight end', 'Offensive line', 'Defensive line', 'Linebacker', 'Cornerback', 'Safety', 'Kicker'],
+    Lacrosse: ['Attack', 'Midfield', 'Defense', 'Goalie', 'Faceoff', 'LSM'],
+    Basketball: ['Point guard', 'Shooting guard', 'Small forward', 'Power forward', 'Center'],
+    Baseball: ['Pitcher', 'Catcher', 'First base', 'Second base', 'Shortstop', 'Third base', 'Outfield']
+  }
 };
