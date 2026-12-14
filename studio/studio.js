@@ -173,8 +173,10 @@
     if (!silent) renderCalendar();
   }
   $$('#calSeg button').forEach(b => b.addEventListener('click', () => setCal(b.dataset.cal)));
+  const phone = () => innerWidth <= 860;
   function renderCalendar() {
     const c = S.cursor;
+    if (phone() && S.cal === 'week') setCal('month', true);
     if (S.cal === 'week') {
       const a = startOfWeek(c), z = addDays(a, 6);
       $('#calTitle').innerHTML = a.getMonth() === z.getMonth()
@@ -194,20 +196,29 @@
     const c = S.cursor, first = new Date(c.getFullYear(), c.getMonth(), 1), last = new Date(c.getFullYear(), c.getMonth() + 1, 0);
     const start = startOfWeek(first), t = todayISO(), map = byDate(visible()), blk = blockedMap();
     const weeks = Math.ceil((first.getDay() + last.getDate()) / 7);
+    const small = phone();
+    if (!S.sel || S.sel.slice(0, 7) !== iso(first).slice(0, 7)) S.sel = t.slice(0, 7) === iso(first).slice(0, 7) ? t : iso(first);
     const cellH = (($('#calBody').clientHeight || 600) - 30) / weeks;
     const fit = Math.max(1, Math.floor((cellH - 42) / 22));
     let h = `<div class="month"><div class="dow">${DOW.map(d => `<div>${d}</div>`).join('')}</div><div class="grid" style="grid-template-rows:repeat(${weeks},minmax(0,1fr))">`;
     for (let i = 0; i < weeks * 7; i++) {
       const d = addDays(start, i), k = iso(d), items = map[k] || [];
       const show = items.length > fit ? fit - 1 : items.length;
-      h += `<div class="day${d.getMonth() !== c.getMonth() ? ' out' : ''}${k === t ? ' today' : ''}${blk[k] ? ' off' : ''}" data-date="${k}">
+      h += `<div class="day${d.getMonth() !== c.getMonth() ? ' out' : ''}${k === t ? ' today' : ''}${blk[k] ? ' off' : ''}${small && k === S.sel ? ' sel' : ''}" data-date="${k}">
         <span class="dnum">${d.getDate()}</span>
         ${blk[k] ? `<span class="off-label">${esc(blk[k].reason || 'Unavailable')}</span>` : ''}
         ${items.slice(0, show).map(evLine).join('')}
         ${items.length > show ? `<span class="more-line">${items.length - show} more</span>` : ''}
       </div>`;
     }
-    return h + '</div></div>';
+    h += '</div></div>';
+    if (small) {
+      const items = map[S.sel] || [], off = blk[S.sel];
+      h += `<div class="agenda"><div class="ag-head"><b>${esc(longDate(S.sel))}</b>${off ? `<span>${esc(off.reason || 'Unavailable')}</span>` : ''}</div>
+        ${items.length ? `<div class="rows">${items.map(itemHTML).join('')}</div>` : `<p class="ag-empty">${off ? 'You marked this day unavailable.' : 'Nothing booked yet.'}</p>`}
+        <div class="ag-actions"><button class="btn primary" data-new="${S.sel}">Add booking</button><button class="text-btn" data-block="${S.sel}">${off ? 'Make available again' : 'Mark unavailable'}</button></div></div>`;
+    }
+    return h;
   }
 
   const H0 = 6, H1 = 23, HH = 52;
@@ -257,11 +268,12 @@
   function shift(n) {
     const c = S.cursor;
     S.cursor = S.cal === 'month' ? new Date(c.getFullYear(), c.getMonth() + n, 1) : addDays(c, 7 * n);
+    S.sel = null;
     renderCalendar();
   }
   $('#prevBtn').addEventListener('click', () => shift(-1));
   $('#nextBtn').addEventListener('click', () => shift(1));
-  $('#todayBtn').addEventListener('click', () => { S.cursor = new Date(); renderCalendar(); });
+  $('#todayBtn').addEventListener('click', () => { S.cursor = new Date(); S.sel = null; renderCalendar(); });
   $('#searchInput').addEventListener('input', debounce(() => {
     S.q = $('#searchInput').value.trim();
     if (S.q && S.cal !== 'list') { S.prevCal = S.cal; setCal('list'); }
@@ -271,6 +283,14 @@
   window.addEventListener('resize', debounce(() => { if (S.view === 'calendar' && S.cal === 'month') renderCalendar(); }, 120));
 
   $('#calBody').addEventListener('click', e => {
+    const nb = e.target.closest('[data-new]');
+    if (nb) return openBooking(null, nb.dataset.new);
+    const bl = e.target.closest('[data-block]');
+    if (bl) return toggleBlock(bl.dataset.block, !blockedMap()[bl.dataset.block]);
+    if (phone() && S.cal === 'month') {
+      const cell = e.target.closest('.day');
+      if (cell) { S.sel = cell.dataset.date; return renderCalendar(); }
+    }
     const ev = e.target.closest('[data-id]');
     if (ev) return openBooking(S.bookings.find(b => b.id === ev.dataset.id));
     if (e.target.closest('.more-line')) { S.cursor = parse(e.target.closest('[data-date]').dataset.date); return setCal('week'); }
@@ -279,7 +299,7 @@
     const day = e.target.closest('[data-date]');
     if (!day) return;
     const items = (byDate(visible())[day.dataset.date] || []);
-    if (innerWidth <= 860 && items.length && day.classList.contains('day')) {
+    if (phone() && items.length && day.classList.contains('day')) {
       const r = day.getBoundingClientRect();
       return menu(`<div class="mh">${esc(longDate(day.dataset.date))}</div>` + items.map(b => `<button data-a="${b.id}">${b.start_time ? time12(b.start_time) + ' · ' : ''}${esc(label(b))}</button>`).join('') + '<button data-a="new">+ New booking</button>',
         r.left, r.bottom, a => a === 'new' ? openBooking(null, day.dataset.date) : openBooking(S.bookings.find(b => b.id === a)));
@@ -421,6 +441,7 @@
     $('#qtyRow').hidden = !(def && def.unit === 'player');
     $('#qtyVal').textContent = S.qty;
     if (!S.amountTouched && def && def.price) F.amount.value = def.price * (def.unit === 'player' ? S.qty : 1);
+    sizeAmt();
   }
   F.service.addEventListener('change', () => { const d = svcById(F.service.value); if (d && d.min) S.qty = Math.max(S.qty, d.min); syncQty(); });
   $('#qtyRow').addEventListener('click', e => {
@@ -428,7 +449,9 @@
     const d = svcById(F.service.value) || {};
     S.qty = Math.max(d.min || 1, Math.min(d.max || 60, S.qty + Number(b.dataset.q))); syncQty();
   });
-  F.amount.addEventListener('input', () => { S.amountTouched = F.amount.value !== ''; });
+  const sizeAmt = () => { F.amount.style.width = (Math.max(1, String(F.amount.value).length) + 0.6) + 'ch'; };
+  F.amount.addEventListener('input', () => { S.amountTouched = F.amount.value !== ''; sizeAmt(); });
+  new MutationObserver(sizeAmt).observe($('#sheet') || document.body, { attributes: true, attributeFilter: ['hidden'] });
 
   function addPlayerRow(p) {
     p = p || {};
@@ -457,7 +480,7 @@
   }
   function syncTotal() {
     const ps = readPlayers();
-    if (ps.some(p => p.amount != null)) { F.amount.value = ps.reduce((t, p) => t + (p.amount || 0), 0); S.amountTouched = true; }
+    if (ps.some(p => p.amount != null)) { F.amount.value = ps.reduce((t, p) => t + (p.amount || 0), 0); S.amountTouched = true; sizeAmt(); }
     syncPaid();
   }
   function syncPaid() { const ps = readPlayers().filter(p => p.amount); if (ps.length) F.paid.checked = ps.every(p => p.paid); }
@@ -520,7 +543,7 @@
     let buckets = [];
     if (p === 'year') buckets = MONTHS.map((m, i) => ({ l: m.slice(0, 3), a: iso(new Date(c.getFullYear(), i, 1)), z: iso(new Date(c.getFullYear(), i + 1, 0)) }));
     else for (let d = new Date(a); d <= z; d = addDays(d, 1)) {
-      const k = iso(d); buckets.push({ l: p === 'week' ? DOW[d.getDay()] : (d.getDate() === 1 || d.getDate() % 5 === 0 ? d.getDate() : ''), a: k, z: k });
+      const k = iso(d); buckets.push({ l: p === 'week' ? DOW[d.getDay()] : (d.getDate() === 1 || d.getDate() % (phone() ? 10 : 5) === 0 ? d.getDate() : ''), a: k, z: k });
     }
     const t = todayISO();
     buckets.forEach(bk => { const it = list.filter(b => b.date >= bk.a && b.date <= bk.z); bk.v = it.reduce((s, b) => s + amountOf(b), 0); bk.c = it.reduce((s, b) => s + collectedOf(b), 0); bk.cur = t >= bk.a && t <= bk.z; });
@@ -537,7 +560,7 @@
       <div class="chart">${buckets.map(bk => `<div class="col-bar${bk.cur ? ' cur' : ''}" title="${esc(String(bk.l || bk.a))}: ${money(bk.v)}"><div class="f" style="height:${bk.v / max * 100}%"><div class="p" style="height:${bk.v ? bk.c / bk.v * 100 : 0}%"></div></div></div>`).join('')}</div>
       <div class="axis">${buckets.map(bk => `<span>${bk.l}</span>`).join('')}</div>
       ${list.length ? list.map(b => { const amt = amountOf(b), full = amt && collectedOf(b) >= amt;
-        return `<div class="e-row" data-id="${b.id}"><span class="d">${esc(shortDate(b.date))}</span><div><div>${esc(label(b))}</div><div class="s hide">${esc(svcText(b))}</div></div><span class="num">${money(amt)}</span><button class="paid-btn ${full ? 'y' : 'n'}" data-pay="${b.id}" title="Click to change">${full ? 'Paid' : 'Owed'}</button></div>`; }).join('')
+        return `<div class="e-row" data-id="${b.id}"><span class="d"><span class="hide">${DOW[parse(b.date).getDay()]}, </span>${MONTHS[parse(b.date).getMonth()].slice(0, 3)} ${parse(b.date).getDate()}</span><div><div>${esc(label(b))}</div><div class="s hide">${esc(svcText(b))}</div></div><span class="num">${money(amt)}</span><button class="paid-btn ${full ? 'y' : 'n'}" data-pay="${b.id}" title="Click to change">${full ? 'Paid' : 'Owed'}</button></div>`; }).join('')
         : '<div class="empty"><b>Nothing earned yet</b>Add an amount to a booking and it shows up here.</div>'}
       ${list.length ? '<button class="text-btn export" id="csvBtn">Export as spreadsheet (CSV)</button>' : ''}
     </div>`;
