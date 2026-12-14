@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Your photos — Premier Studio FL</title>
+<link rel="icon" href="favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080808;--ink:#f2f0eb;--mut:#8a8984;--line:#1d1d1d;--surf:#131313;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 'Plus Jakarta Sans',-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+header{display:flex;justify-content:space-between;align-items:center;padding:28px clamp(20px,4vw,64px)}
+.logo{font-weight:600;font-size:20px;letter-spacing:-0.02em}
+.count{font-size:14px;color:var(--mut)}
+.hero{padding:clamp(40px,8vw,110px) clamp(20px,4vw,64px) clamp(32px,5vw,64px)}
+.kick{font-size:15px;color:var(--mut);margin-bottom:14px}
+h1{font-size:clamp(44px,9vw,120px);font-weight:500;letter-spacing:-0.045em;line-height:0.95;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:28px;font-size:16px;color:var(--mut)}
+.meta span:first-child{color:var(--ink);font-weight:500}
+.grid{columns:3 320px;column-gap:6px;padding:0 6px 160px}
+.ph{display:block;width:100%;margin-bottom:6px;break-inside:avoid;overflow:hidden;cursor:zoom-in;background:var(--surf)}
+.ph img{display:block;width:100%;height:auto;transition:transform .6s ease,opacity .4s;opacity:0}
+.ph img.in{opacity:1}
+.ph:hover img{transform:scale(1.02)}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:16px clamp(16px,4vw,64px) calc(16px + env(safe-area-inset-bottom));background:rgba(8,8,8,.82);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;z-index:5}
+.bar[hidden]{display:none}
+.bar p{flex:1;font-size:15px;color:var(--mut);line-height:1.35}
+.bar p b{display:block;color:var(--ink);font-weight:500;font-size:17px}
+.pay{flex:none;height:56px;padding:0 32px;background:var(--ink);color:#080808;border-radius:14px;font-weight:600;font-size:16px;white-space:nowrap;display:inline-flex;align-items:center}
+.pay:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.96);display:flex;align-items:center;justify-content:center;z-index:20}
+.lb[hidden]{display:none}
+.lb img{max-height:88vh;max-width:92vw;width:auto;height:auto}
+.lb button{position:absolute;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:rgba(255,255,255,.08)}
+.lb .x{top:calc(16px + env(safe-area-inset-top));right:16px}.lb .prev{left:16px}.lb .next{right:16px}
+.state{min-height:70vh;display:flex;flex-direction:column;justify-content:center;padding:0 clamp(20px,4vw,64px)}
+.state h1{font-size:clamp(36px,6vw,72px)}
+.state p{color:var(--mut);margin-top:18px;font-size:17px}
+.state a{text-decoration:underline}
+footer{padding:0 clamp(20px,4vw,64px) 140px;color:var(--mut);font-size:14px}
+@media(max-width:600px){.grid{columns:2 140px;column-gap:4px;padding:0 4px 150px}.ph{margin-bottom:4px}.bar p{font-size:13px}.bar p b{font-size:15px}.pay{height:52px;padding:0 22px;font-size:15px}.lb .prev,.lb .next{display:none}}
+@media(prefers-reduced-motion:reduce){.ph img{transition:none}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="./">PremierStudio</a><div class="count" id="count"></div></header>
+<main id="app"><div class="state"><p>Loading your photos…</p></div></main>
+
+<div class="bar" id="bar" hidden>
+  <p><b>Full-resolution photos</b><span id="barS">Original files, no watermark, print quality</span></p>
+  <a class="pay" id="pay" href="#"></a>
+</div>
+
+<div class="lb" id="lb" hidden>
+  <img id="lbImg" alt="">
+  <button class="x" id="lbX" aria-label="Close">×</button>
+  <button class="prev" id="lbP" aria-label="Previous photo">‹</button>
+  <button class="next" id="lbN" aria-label="Next photo">›</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/booking-config.js"></script>
+<script src="js/booking-store.js"></script>
+<script>
+(async function () {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = window.PSFL && PSFL.store, app = $('#app');
+  const slug = new URLSearchParams(location.search).get('g') || '';
+  const missing = () => {
+    app.innerHTML = `<div class="state"><h1>We couldn't find this gallery.</h1><p>Check the link you got from us, or email <a href="mailto:premierstudiofl@gmail.com">premierstudiofl@gmail.com</a>.</p></div>`;
+  };
+  let g = null;
+  try { if (slug && store) g = await store.publicGallery(slug); } catch (e) { console.warn(e); }
+  if (!g || !(g.photos || []).length) return missing();
+
+  const photos = g.photos, N = photos.length;
+  document.title = `${g.title} — Premier Studio FL`;
+  $('#count').textContent = `${N} photo${N > 1 ? 's' : ''}`;
+  const meta = (g.subtitle || '').split('  |  ').filter(Boolean);
+  app.innerHTML = `<section class="hero"><p class="kick">Your photos are ready</p><h1>${esc(g.title)}</h1>
+    <div class="meta">${meta.map(m => `<span>${esc(m)}</span>`).join('')}</div></section>
+    <div class="grid" id="grid">${photos.map((p, i) => `<button class="ph" data-i="${i}" aria-label="Open photo ${i + 1}"><img src="${esc(store.photoUrl(p.path))}" width="${+p.w || 4}" height="${+p.h || 5}" alt="Photo ${i + 1}" loading="${i < 6 ? 'eager' : 'lazy'}"></button>`).join('')}</div>
+    <footer>Questions? <a href="mailto:premierstudiofl@gmail.com">premierstudiofl@gmail.com</a></footer>`;
+  app.querySelectorAll('.ph img').forEach(im => { if (im.complete) im.classList.add('in'); else im.onload = () => im.classList.add('in'); });
+
+  if (g.pay_url && /^https:\/\//.test(g.pay_url)) {
+    const price = g.price != null ? Number(g.price) : null;
+    $('#pay').textContent = price ? `Pay $${price.toLocaleString('en-US', { maximumFractionDigits: 2 })}` : 'Pay now';
+    $('#pay').href = g.pay_url;
+    $('#barS').textContent = 'No watermark. Download link right after you pay.';
+    $('#bar').hidden = false;
+  }
+
+  const lb = $('#lb'), img = $('#lbImg'); let cur = 0;
+  const show = i => { cur = (i + N) % N; img.src = store.photoUrl(photos[cur].path); lb.hidden = false; };
+  const hide = () => { lb.hidden = true; };
+  $('#grid').addEventListener('click', e => { const b = e.target.closest('.ph'); if (b) show(+b.dataset.i); });
+  $('#lbX').onclick = hide; $('#lbP').onclick = () => show(cur - 1); $('#lbN').onclick = () => show(cur + 1);
+  lb.addEventListener('click', e => { if (e.target === lb) hide(); });
+  document.addEventListener('keydown', e => {
+    if (lb.hidden) return;
+    if (e.key === 'Escape') hide();
+    if (e.key === 'ArrowLeft') show(cur - 1);
+    if (e.key === 'ArrowRight') show(cur + 1);
+  });
+  let sx = null;
+  lb.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1)); sx = null; });
+  img.addEventListener('contextmenu', e => e.preventDefault());
+})();
+</script>
+</body>
+</html>

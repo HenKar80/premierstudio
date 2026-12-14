@@ -493,6 +493,7 @@
     $('#deleteBtn').hidden = isNew || pending;
     $('#blockBtn').hidden = !isNew;
     $('#mailBtn').hidden = !b.client_email || pending;
+    $('#galBtn').hidden = isNew || pending;
     if (b.client_email) $('#mailBtn').href = mailto(b);
     $('#scrim').hidden = false; $('#sheet').hidden = false;
     if (isNew) setTimeout(() => F.client_name.focus(), 60);
@@ -500,6 +501,125 @@
   function closeSheet() { $('#sheet').hidden = true; $('#scrim').hidden = true; S.editing = null; }
   $('#cancelBtn').addEventListener('click', closeSheet);
   $('#scrim').addEventListener('click', closeSheet);
+
+  /* ── Gallery ─────────────────────────────────────────────── */
+  const G = { b: null, g: null, busy: false };
+  const galUrl = g => new URL('../gallery.html?g=' + encodeURIComponent(g.slug), location.href).href;
+  const slugify = s => (s || 'photos').toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').slice(0, 30) || 'photos';
+  const rand = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
+  function galSubtitle(b) {
+    const d = parse(b.date);
+    return [`${DOW[d.getDay()]}, ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`, b.location, svcText(b),
+      (b.players || []).map(p => p.name).filter(Boolean).join(' · ')].filter(Boolean).join('  |  ');
+  }
+  function newGallery(b) {
+    const d = parse(b.date);
+    return { slug: `${slugify(b.client_name || b.team)}-${MONTHS[d.getMonth()].slice(0, 3).toLowerCase()}${d.getDate()}-${rand(6)}`,
+      booking_id: b.id, title: b.client_name || b.team || 'Your photos', subtitle: galSubtitle(b),
+      price: amountOf(b) || null, pay_url: '', photos: [] };
+  }
+  function renderGal() {
+    const g = G.g, ph = g ? g.photos : [];
+    $('#galCount').textContent = ph.length ? `${ph.length} photo${ph.length > 1 ? 's' : ''}` : '';
+    $('#galThumbs').innerHTML = ph.map((p, i) => `<div class="thumb"><img src="${esc(store.photoUrl(p.path))}" alt="" loading="lazy"><button type="button" class="x" data-rm="${i}" aria-label="Remove photo">×</button></div>`).join('');
+    const ready = !!(g && g.id);
+    $('#galCopy').disabled = !ready || !ph.length;
+    $('#galOpen').hidden = !ready || !ph.length;
+    if (ready) $('#galOpen').href = galUrl(g);
+    $('#galDelete').hidden = !ready;
+  }
+  async function openGallery(b) {
+    G.b = b; G.g = null; $('#galMsg').textContent = ''; $('#galMsg').classList.remove('ok');
+    closeSheet();
+    $('#scrim').hidden = false; $('#galSheet').hidden = false; S.galOpen = true;
+    $('#galTitle').textContent = b.client_name || 'Gallery';
+    try { G.g = await store.galleryForBooking(b.id); } catch (e) { $('#galMsg').textContent = 'Gallery storage is not set up yet.'; }
+    if (!G.g) G.g = newGallery(b);
+    $('#galPrice').value = G.g.price != null ? G.g.price : '';
+    $('#galPay').value = G.g.pay_url || '';
+    renderGal();
+  }
+  function closeGallery() { if (G.busy) return; $('#galSheet').hidden = true; $('#scrim').hidden = true; S.galOpen = false; }
+  async function saveGal() {
+    const saved = await store.saveGallery(G.g);
+    G.g = Object.assign(G.g, saved); renderGal();
+  }
+  // Shrink a full-size photo to a watermarked web copy, right in the browser.
+  async function shrink(file) {
+    const MAX = 1600;
+    let src;
+    try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch (e) { src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); }
+    const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight, k = Math.min(1, MAX / Math.max(w0, h0));
+    const w = Math.round(w0 * k), h = Math.round(h0 * k);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h);
+    const fs = Math.round(Math.min(w, h) * 0.06);
+    x.font = `600 ${fs}px "Plus Jakarta Sans", system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = 'rgba(255,255,255,0.4)'; x.shadowColor = 'rgba(0,0,0,0.25)'; x.shadowBlur = fs / 3;
+    x.fillText('PREMIER STUDIO', w / 2, h / 2);
+    if (src.close) src.close();
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+    return { blob, w, h };
+  }
+  async function addPhotos(files) {
+    files = [...files].filter(f => /^image\//.test(f.type));
+    if (!files.length || G.busy) return;
+    G.busy = true; const pr = $('#galProgress'); pr.hidden = false; $('#galMsg').textContent = '';
+    try {
+      if (!G.g.id) await saveGal();
+      let n = G.g.photos.reduce((m, p) => Math.max(m, parseInt((p.path.split('/').pop() || '0'), 10) || 0), 0);
+      for (let i = 0; i < files.length; i++) {
+        pr.textContent = `Preparing ${i + 1} of ${files.length}…`;
+        const { blob, w, h } = await shrink(files[i]);
+        const path = `${G.g.slug}/${String(++n).padStart(3, '0')}.jpg`;
+        await store.uploadPhoto(path, blob);
+        G.g.photos.push({ path, w, h });
+        renderGal();
+      }
+      await saveGal();
+      pr.textContent = `${files.length} photo${files.length > 1 ? 's' : ''} added`;
+      setTimeout(() => { pr.hidden = true; }, 2500);
+    } catch (e) { pr.hidden = true; $('#galMsg').textContent = e.message; try { await saveGal(); } catch (x) { /* keep message */ } }
+    G.busy = false;
+  }
+  const drop = $('#galDrop');
+  $('#galFiles').addEventListener('change', e => { addPhotos(e.target.files); e.target.value = ''; });
+  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => addPhotos(e.dataTransfer.files));
+  $('#galSheet').addEventListener('dragover', e => e.preventDefault());
+  $('#galSheet').addEventListener('drop', e => { e.preventDefault(); if (!drop.contains(e.target)) addPhotos(e.dataTransfer.files); });
+  $('#galThumbs').addEventListener('click', async e => {
+    const b = e.target.closest('[data-rm]'); if (!b || G.busy) return;
+    const p = G.g.photos[+b.dataset.rm]; if (!p) return;
+    try { await store.removePhotos([p.path]); G.g.photos.splice(+b.dataset.rm, 1); await saveGal(); }
+    catch (err) { $('#galMsg').textContent = err.message; }
+  });
+  const galField = async () => {
+    const pay = $('#galPay').value.trim(), price = $('#galPrice').value;
+    if (pay && !/^https:\/\//.test(pay)) { $('#galMsg').textContent = 'The Stripe link should start with https://'; return; }
+    $('#galMsg').textContent = '';
+    G.g.pay_url = pay || null; G.g.price = price === '' ? null : Number(price);
+    if (G.g.id) { try { await saveGal(); } catch (err) { $('#galMsg').textContent = err.message; } }
+  };
+  $('#galPay').addEventListener('change', galField);
+  $('#galPrice').addEventListener('change', galField);
+  $('#galCopy').addEventListener('click', async () => {
+    await galField();
+    const url = galUrl(G.g), m = $('#galMsg');
+    try { await navigator.clipboard.writeText(url); m.textContent = G.g.pay_url ? 'Link copied. Send it to your client.' : 'Link copied. Add your Stripe link so they can pay.'; }
+    catch (e) { m.textContent = url; }
+    m.classList.add('ok');
+  });
+  $('#galDelete').addEventListener('click', async () => {
+    if (!G.g.id || !(await ask('Delete this gallery and its photos? Your originals are not touched.', 'Delete'))) return;
+    try { await store.deleteGallery(G.g); toast('Gallery deleted'); G.g = newGallery(G.b); $('#galPay').value = ''; renderGal(); }
+    catch (err) { $('#galMsg').textContent = err.message; }
+  });
+  $('#galClose').addEventListener('click', closeGallery);
+  $('#scrim').addEventListener('click', () => { if (S.galOpen) closeGallery(); });
+  $('#galBtn').addEventListener('click', () => { if (S.editing && S.editing.id) openGallery(S.editing); });
   function setMore(open) { $('#more').hidden = !open; $('#moreToggle').setAttribute('aria-expanded', open); }
   $('#moreToggle').addEventListener('click', () => setMore($('#more').hidden));
 
@@ -687,6 +807,7 @@
 
   /* ── Keyboard ────────────────────────────────────────────── */
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && S.galOpen) { closeGallery(); return; }
     if (e.key === 'Escape') { if (!$('#sheet').hidden) closeSheet(); $('#menu').hidden = true; return; }
     if ($('#app').hidden || !$('#sheet').hidden || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
     const k = e.key.toLowerCase();

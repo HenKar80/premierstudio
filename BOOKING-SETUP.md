@@ -49,3 +49,7 @@ Done. Open `premierstudiofl.com/studio/` and sign in.
 ## Changing services or prices
 
 Edit `services` in `js/booking-config.js` (the public page and the price estimates both read from it). Remember to update the Services section on `index.html` too.
+
+## Photo galleries
+
+Run `supabase/galleries.sql` once in Supabase → SQL Editor (already done for premierstudio). In the studio, open a booking → **Gallery**, drop the full-size photos (the browser uploads small watermarked copies only), set the price and paste a Stripe Payment Link whose "after payment" message holds the Dropbox link. Copy the gallery link and send it to the client.

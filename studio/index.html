@@ -168,6 +168,7 @@
       <button type="button" class="text-btn" id="blockBtn" hidden>Mark this day unavailable</button>
       <span class="grow"></span>
       <a class="text-btn" id="mailBtn" hidden target="_blank" rel="noopener">Email client</a>
+      <button type="button" class="btn" id="galBtn" hidden>Gallery</button>
       <button type="button" class="btn" id="declineBtn" hidden>Decline</button>
       <button type="button" class="btn primary" id="approveBtn" hidden>Accept</button>
     </footer>
@@ -198,6 +199,47 @@
       <div class="group" id="offList"></div>
     </div>
   </form>
+</div>
+
+<!-- Gallery sheet -->
+<div class="sheet small" id="galSheet" role="dialog" aria-modal="true" aria-labelledby="galTitle" hidden>
+  <div class="gal-wrap">
+    <header class="sheet-head">
+      <button type="button" class="text-btn" id="galClose">Done</button>
+      <h3 id="galTitle">Gallery</h3>
+      <span class="text-btn" id="galCount"></span>
+    </header>
+    <div class="sheet-body">
+      <label class="drop" id="galDrop">
+        <input type="file" id="galFiles" accept="image/jpeg,image/png,image/webp" multiple hidden>
+        <b>Drop your full-size photos here</b>
+        <span>or click to choose. We upload small watermarked copies. Your originals stay on your computer.</span>
+      </label>
+      <p class="gal-progress" id="galProgress" hidden></p>
+      <div class="thumbs" id="galThumbs"></div>
+
+      <div class="group">
+        <label class="row"><span>Price</span><div class="money"><i>$</i><input type="number" id="galPrice" min="0" step="1" inputmode="decimal" placeholder="0"></div></label>
+        <label class="row"><span>Stripe link</span><input type="url" id="galPay" placeholder="https://buy.stripe.com/..." autocomplete="off"></label>
+      </div>
+      <details class="how">
+        <summary>How to make the Stripe link</summary>
+        <ol>
+          <li>In Stripe, go to Payment Links and tap New.</li>
+          <li>Add a product, for example "Game photos, Dec 20", with the price above.</li>
+          <li>Under After payment, choose "Show confirmation page" and paste your Dropbox link in the custom message, like "Here are your photos: link. Save this link."</li>
+          <li>Create the link, copy it, and paste it above.</li>
+        </ol>
+      </details>
+
+      <div class="gal-actions">
+        <button type="button" class="btn primary" id="galCopy">Copy gallery link</button>
+        <a class="btn" id="galOpen" target="_blank" rel="noopener">Open</a>
+      </div>
+      <p class="msg" id="galMsg" role="alert"></p>
+      <button type="button" class="text-btn danger gal-del" id="galDelete" hidden>Delete gallery</button>
+    </div>
+  </div>
 </div>
 
 <div class="menu" id="menu" hidden></div>

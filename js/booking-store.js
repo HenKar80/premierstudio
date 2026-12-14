@@ -19,7 +19,8 @@
   }
 
   /* ── Demo store (localStorage) ─────────────────────────────── */
-  const KEY_B = 'psfl_demo_bookings', KEY_X = 'psfl_demo_blocked';
+  const KEY_B = 'psfl_demo_bookings', KEY_X = 'psfl_demo_blocked', KEY_G = 'psfl_demo_galleries';
+  const demoPhotos = {};
   const mem = {};
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return k in mem ? mem[k] : null; } };
   const lsSet = (k, v) => { mem[k] = v; try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: keep in memory */ } };
@@ -137,6 +138,53 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'blocked_days' }, () => fn())
           .subscribe();
       }
+    },
+
+    /* ── Galleries ─────────────────────────────────────────── */
+    // Demo mode keeps photos in memory only (they vanish on reload).
+    photoUrl(path) {
+      if (!path) return '';
+      if (/^(data|blob):/.test(path)) return path;
+      if (!live) return demoPhotos[path] || '';
+      return `${cfg.supabaseUrl}/storage/v1/object/public/galleries/${path.split('/').map(encodeURIComponent).join('/')}`;
+    },
+    async galleryForBooking(bookingId) {
+      if (!live) return read(KEY_G).find(g => g.booking_id === bookingId) || null;
+      const { data, error } = await sb.from('galleries').select('*').eq('booking_id', bookingId).order('created_at').limit(1);
+      fail(error); return (data && data[0]) || null;
+    },
+    async saveGallery(g) {
+      const row = Object.assign({}, g);
+      if (!live) {
+        const all = read(KEY_G);
+        if (!row.id) { row.id = uuid(); all.push(row); }
+        else { const i = all.findIndex(x => x.id === row.id); if (i >= 0) all[i] = row; else all.push(row); }
+        lsSet(KEY_G, JSON.stringify(all)); return row;
+      }
+      delete row.created_at; delete row.updated_at;
+      if (!row.id) delete row.id;
+      const { data, error } = await sb.from('galleries').upsert(row).select().single(); fail(error);
+      return data;
+    },
+    async uploadPhoto(path, blob) {
+      if (!live) { demoPhotos[path] = URL.createObjectURL(blob); return path; }
+      const { error } = await sb.storage.from('galleries').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: true });
+      fail(error); return path;
+    },
+    async removePhotos(paths) {
+      if (!paths.length) return;
+      if (!live) { paths.forEach(p => { delete demoPhotos[p]; }); return; }
+      const { error } = await sb.storage.from('galleries').remove(paths); fail(error);
+    },
+    async deleteGallery(g) {
+      await store.removePhotos((g.photos || []).map(p => p.path));
+      if (!live) { lsSet(KEY_G, JSON.stringify(read(KEY_G).filter(x => x.id !== g.id))); return; }
+      const { error } = await sb.from('galleries').delete().eq('id', g.id); fail(error);
+    },
+    async publicGallery(slug) {
+      if (!live) return read(KEY_G).find(g => g.slug === slug) || null;
+      const { data, error } = await sb.rpc('public_gallery', { gallery_slug: slug }); fail(error);
+      return (data && data[0]) || null;
     },
 
     /* Visitor-facing */
