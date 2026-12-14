@@ -173,7 +173,7 @@ footer a{text-decoration:none;color:var(--white);}
       <div class="player-list" id="playerList"></div>
       <button type="button" class="add-link" id="addP">+ Add another player</button>
     </div>
-    <div class="fg"><label for="fLoc">Where is it?</label><input id="fLoc" name="location" placeholder="Field, park or address"></div>
+    <div class="fg"><label for="fLoc">What field are you playing on?</label><input id="fLoc" name="location" placeholder="Field name, park or address"></div>
     <div class="actions"><button class="btn-back" data-back>Back</button><button class="btn" id="next3">Continue</button></div>
   </section>
 
@@ -358,7 +358,7 @@ footer a{text-decoration:none;color:var(--white);}
       if (!localDemo) await notify(payload, store.mode === 'live');
       $('#doneName').textContent = payload.client_name.split(' ')[0];
       const est = estimate();
-      $('#recap').innerHTML = [['When', dayText()], ['Package', svcText().join(', ')], ['Players', players.join(', ')], ['Where', payload.location], ['Estimate', est ? money(est) : '']]
+      $('#recap').innerHTML = [['When', dayText()], ['Package', svcText().join(', ')], ['Players', players.join(', ')], ['Field', payload.location], ['Estimate', est ? money(est) : '']]
         .filter(r => r[1]).map(r => `<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('');
       go(5);
     } catch (ex) {
@@ -373,7 +373,7 @@ footer a{text-decoration:none;color:var(--white);}
       _subject: `New booking request — ${p.client_name} · ${p.date}`,
       name: p.client_name, email: p.client_email, phone: p.client_phone, date: dayText(),
       package: svcText().join(', '), estimate: estimate() ? money(estimate()) : 'Custom',
-      location: p.location, players: p.players.join(', '), message: p.message,
+      field: p.location, players: p.players.join(', '), message: p.message,
       review: saved ? 'Accept it in your studio calendar: ' + location.origin + '/studio/#requests' : 'Reply to this email to confirm.'
     };
     const res = await fetch(cfg.formspreeEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
