@@ -46,6 +46,7 @@
       <button class="tab" data-view="earnings">Earnings</button>
     </div>
     <div class="nav-right">
+      <button class="nav-link" id="offBtn">Time off</button>
       <button class="nav-book" id="newBtn">New<span class="long"> booking</span></button>
       <button class="nav-more" id="moreBtn" aria-label="Account">
         <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>
@@ -165,6 +166,32 @@
       <button type="button" class="btn" id="declineBtn" hidden>Decline</button>
       <button type="button" class="btn primary" id="approveBtn" hidden>Accept</button>
     </footer>
+  </form>
+</div>
+
+<!-- Time off sheet -->
+<div class="sheet small" id="offSheet" role="dialog" aria-modal="true" aria-labelledby="offTitle" hidden>
+  <form id="offForm" novalidate>
+    <header class="sheet-head">
+      <button type="button" class="text-btn" id="offCancel">Cancel</button>
+      <h3 id="offTitle">Time off</h3>
+      <button type="submit" class="text-btn strong">Save</button>
+    </header>
+    <div class="sheet-body">
+      <p class="off-intro">Days you block can't be picked on the booking page.</p>
+      <div class="chips" id="offChips">
+        <button type="button" data-q="this">This weekend</button>
+        <button type="button" data-q="next">Next weekend</button>
+      </div>
+      <div class="group">
+        <label class="row"><span>From</span><input type="date" name="from" required></label>
+        <label class="row"><span>To</span><input type="date" name="to" required></label>
+        <label class="row"><span>Note</span><input name="reason" placeholder="Vacation" maxlength="60"></label>
+      </div>
+      <p class="msg" id="offMsg" role="alert"></p>
+      <p class="group-label" id="offListLabel">Coming up</p>
+      <div class="group" id="offList"></div>
+    </div>
   </form>
 </div>
 
