@@ -49,7 +49,7 @@
     return S.bookings.filter(b => {
       if (b.status === 'declined') return false;
       if (!q) return true;
-      return [b.client_name, b.client_email, b.team, b.title, b.location, b.sport, b.notes, ...(b.players || []).map(p => p.name)].join(' ').toLowerCase().includes(q);
+      return [b.client_name, b.client_email, b.team, b.title, b.location, b.sport, b.notes, ...(b.players || []).map(p => p.name + ' ' + (p.position || ''))].join(' ').toLowerCase().includes(q);
     });
   }
   function byDate(list) {
@@ -478,7 +478,8 @@
     F.amount.value = b.amount != null && b.amount !== '' ? b.amount : '';
     S.amountTouched = !isNew && F.amount.value !== '';
     F.paid.checked = !!b.paid;
-    $('#players').innerHTML = ''; (b.players || []).forEach(addPlayerRow);
+    $$('#bookingForm .missing').forEach(x => x.classList.remove('missing'));
+    syncPositions(); $('#players').innerHTML = ''; (b.players || []).forEach(addPlayerRow);
     syncQty();
 
     const pending = b.status === 'pending';
@@ -486,7 +487,7 @@
     const note = $('#requestNote');
     note.hidden = b.source !== 'website';
     if (!note.hidden) note.innerHTML = `Sent from your booking page${b.created_at ? ' on ' + esc(new Date(b.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) : ''}.${b.client_message ? `<q>${esc(b.client_message)}</q>` : ''}`;
-    const hasMore = !isNew && (b.client_email || b.client_phone || b.location || b.team || b.sport || b.photographer || (b.players || []).length || b.notes);
+    const hasMore = !isNew && (b.team || b.photographer || (b.players || []).length || b.notes);
     setMore(!!hasMore || pending);
     $('#approveBtn').hidden = $('#declineBtn').hidden = !pending;
     $('#deleteBtn').hidden = isNew || pending;
@@ -519,10 +520,20 @@
   F.amount.addEventListener('input', () => { S.amountTouched = F.amount.value !== ''; sizeAmt(); });
   new MutationObserver(sizeAmt).observe($('#sheet') || document.body, { attributes: true, attributeFilter: ['hidden'] });
 
+  function syncPositions() {
+    const all = cfg.positions || {};
+    const list = all[F.sport.value] || [...new Set(Object.values(all).flat())];
+    let dl = $('#posList');
+    if (!dl) { dl = document.createElement('datalist'); dl.id = 'posList'; document.body.appendChild(dl); }
+    dl.innerHTML = list.map(x => `<option value="${esc(x)}">`).join('');
+  }
+  F.sport.addEventListener('change', syncPositions);
+
   function addPlayerRow(p) {
     p = p || {};
     const row = document.createElement('div'); row.className = 'player';
     row.innerHTML = `<input class="pn" placeholder="Player name" value="${esc(p.name || '')}">
+      <input class="ppos" placeholder="Position" list="posList" autocomplete="off" value="${esc(p.position || '')}">
       <input class="pa" type="number" min="0" step="1" inputmode="decimal" placeholder="$0" value="${p.amount != null ? esc(p.amount) : ''}">
       <button type="button" class="pp ${p.paid ? 'y' : ''}">${p.paid ? 'Paid' : 'Owes'}</button>
       <button type="button" class="x" aria-label="Remove player">×</button>`;
@@ -541,7 +552,10 @@
   function readPlayers() {
     return $$('#players .player').map(r => {
       const a = r.querySelector('.pa').value;
-      return { name: r.querySelector('.pn').value.trim(), amount: a === '' ? null : Number(a), paid: r.querySelector('.pp').classList.contains('y') };
+      const pos = r.querySelector('.ppos').value.trim();
+      const p = { name: r.querySelector('.pn').value.trim(), amount: a === '' ? null : Number(a), paid: r.querySelector('.pp').classList.contains('y') };
+      if (pos) p.position = pos;
+      return p;
     }).filter(p => p.name || p.amount);
   }
   function syncTotal() {
@@ -570,6 +584,19 @@
     const row = collect();
     if (!row.client_name) { F.client_name.focus(); return toast('Add a client name', true); }
     if (!row.date) return toast('Pick a date', true);
+    if (row.status !== 'cancelled') {
+      const need = [];
+      if (!row.start_time) need.push([F.start_time, 'start time']);
+      if (!row.sport) need.push([F.sport, 'sport']);
+      if (!row.location) need.push([F.location, 'field']);
+      if (!row.client_phone && !row.client_email) need.push([F.client_phone, 'phone or email']);
+      $$('#bookingForm .missing').forEach(x => x.classList.remove('missing'));
+      if (need.length) {
+        need.forEach(([el]) => { (el === F.client_phone ? F.client_phone.closest('.group').previousElementSibling : el.closest('.row')).classList.add('missing'); });
+        need[0][0].focus();
+        return toast('Add the ' + need.map(n => n[1]).join(', ').replace(/, ([^,]*)$/, ' and $1'), true);
+      }
+    }
     const btn = $('#saveBtn'); btn.disabled = true;
     try { await store.saveBooking(row); toast(S.editing ? 'Saved' : 'Booking added'); closeSheet(); await reload(); }
     catch (err) { toast(err.message, true); }
@@ -651,7 +678,7 @@
     const rows = [['Date', 'Start', 'Session', 'Client', 'Email', 'Phone', 'Sport', 'Team', 'Service', 'Players', 'Shooter', 'Status', 'Amount', 'Paid', 'Owed']];
     inRange(a, z).sort((x, y) => x.date.localeCompare(y.date)).forEach(b => rows.push([
       b.date, b.start_time || '', label(b), b.client_name, b.client_email || '', b.client_phone || '', b.sport || '', b.team || '', svcText(b),
-      (b.players || []).map(p => p.name + (p.amount != null ? ` ($${p.amount})` : '')).join('; '), b.photographer || '', b.status, amountOf(b), collectedOf(b), amountOf(b) - collectedOf(b)]));
+      (b.players || []).map(p => p.name + (p.position ? ` – ${p.position}` : '') + (p.amount != null ? ` ($${p.amount})` : '')).join('; '), b.photographer || '', b.status, amountOf(b), collectedOf(b), amountOf(b) - collectedOf(b)]));
     const csv = rows.map(r => r.map(v => { v = String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(',')).join('\n');
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
