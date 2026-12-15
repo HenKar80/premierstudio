@@ -12,7 +12,7 @@
 <link rel="icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="images/logo/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;800&family=Bebas+Neue&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 :root{--black:#080808;--white:#f2f0eb;--muted:#8a8a8a;--faint:#3a3a3a;--line:rgba(255,255,255,0.1);--surface:#121212;--red:#ff6b5e;}
@@ -94,6 +94,12 @@ h1{font-size:clamp(2.6rem,6vw,4.2rem);font-weight:500;line-height:1;letter-spaci
 .add-link{font-size:0.9rem;color:var(--muted);margin-top:0.6rem;}
 .add-link:hover{color:var(--white);}
 .hp{position:absolute;left:-9999px;opacity:0;height:0;width:0;}
+.prow{position:relative;}
+.prow .p-in{padding-right:64px;}
+.jsy{position:absolute;right:0;bottom:8px;width:50px;height:46px;color:var(--white);opacity:0;transform:translateY(6px) scale(.9);transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.2,1);pointer-events:none;}
+.jsy.on{opacity:1;transform:none;}
+.jsy svg{width:100%;height:100%;display:block;}
+.jsy text{font:800 17px 'Plus Jakarta Sans',sans-serif;fill:var(--black);letter-spacing:-0.02em;}
 .loc2{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:1.5rem;}
 .loc2 .fg{position:relative;}
 
@@ -380,14 +386,24 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
 
   /* Step 3: players + place */
   const playerCount = () => Object.entries(B.services).reduce((t, [id, q]) => { const s = cfg.services.find(x => x.id === id); return t + (s && s.unit === 'player' ? q : 0); }, 0) || 1;
+  const JERSEY = '<svg viewBox="-0.5 -1.5 49.6 46" aria-hidden="true"><path d="M19.25 1.5Q24.3 6.6 29.25 1.5L37.6 4.6Q40.6 5.9 42.2 8.6L46.9 17.6 40.4 23.2 35.7 17.6V41.3Q24.3 42.5 12.95 41.3V17.6L8.2 23.2 1.7 17.6 6.4 8.6Q8 5.9 11 4.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><text x="24.3" y="24.5" text-anchor="middle"></text></svg>';
+  const jerseyNo = v => { const m = v.match(/#\s*(\d{1,3})\b/) || v.match(/(?:^|\s)(\d{1,3})\s*$/); return m ? m[1] : ''; };
+  function syncJersey(i) {
+    const j = i.parentElement.querySelector('.jsy'), n = jerseyNo(i.value);
+    if (n) { const t = j.querySelector('text'); t.textContent = n; t.style.fontSize = n.length > 1 ? '13.5px' : ''; }
+    j.classList.toggle('on', !!n);
+  }
   function addPlayerInput(v) {
+    const w = document.createElement('div'); w.className = 'prow';
     const i = document.createElement('input'); i.className = 'p-in'; i.placeholder = 'Jordan Smith #9'; i.maxLength = 80; i.value = v || '';
-    $('#playerList').appendChild(i); return i;
+    const j = document.createElement('span'); j.className = 'jsy'; j.innerHTML = JERSEY;
+    i.addEventListener('input', () => syncJersey(i));
+    w.append(i, j); $('#playerList').appendChild(w); syncJersey(i); return i;
   }
   function syncPlayers() {
     const want = Math.min(playerCount(), 12);
     for (let i = $$('.p-in').length; i < want; i++) addPlayerInput();
-    $$('.p-in').forEach((el, i) => { if (i >= want && !el.value) el.remove(); });
+    $$('.p-in').forEach((el, i) => { if (i >= want && !el.value) el.parentElement.remove(); });
   }
   $('#addP').addEventListener('click', () => addPlayerInput().focus());
   $('#sportChips').innerHTML = cfg.sports.map(s => `<button type="button" class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join('');
