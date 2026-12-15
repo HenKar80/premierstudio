@@ -56,6 +56,7 @@ h1{font-size:clamp(44px,9vw,120px);font-weight:500;letter-spacing:-0.045em;line-
 .state a{text-decoration:underline}
 footer{padding:0 clamp(20px,4vw,64px) 140px;color:var(--mut);font-size:14px}
 @media(max-width:600px){footer{visibility:hidden;font-size:0;padding-bottom:120px}.grid{gap:3px;padding:0 3px}.tease{padding-bottom:24px}.tease .more{bottom:8%}.tease .more span{font-size:13px}.bar p{font-size:13px}.bar p b{font-size:15px}.pay{height:52px;padding:0 22px;font-size:15px}.lb .prev,.lb .next{display:none}}
+img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 @media(prefers-reduced-motion:reduce){.ph img{transition:none}}
 </style>
 </head>
@@ -165,7 +166,7 @@ footer{padding:0 clamp(20px,4vw,64px) 140px;color:var(--mut);font-size:14px}
   let sx = null;
   lb.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
   lb.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1)); sx = null; });
-  img.addEventListener('contextmenu', e => e.preventDefault());
+  ['contextmenu', 'dragstart'].forEach(t => document.addEventListener(t, e => { if (e.target.closest('img, .ph, .lb')) e.preventDefault(); }));
 })();
 </script>
 </body>
