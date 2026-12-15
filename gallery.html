@@ -23,11 +23,20 @@ header{display:flex;justify-content:space-between;align-items:center;padding:28p
 h1{font-size:clamp(44px,9vw,120px);font-weight:500;letter-spacing:-0.045em;line-height:0.95;overflow-wrap:anywhere}
 .meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:28px;font-size:16px;color:var(--mut)}
 .meta span:first-child{color:var(--ink);font-weight:500}
-.grid{columns:3 320px;column-gap:6px;padding:0 6px 160px}
-.ph{display:block;width:100%;margin-bottom:6px;break-inside:avoid;overflow:hidden;cursor:zoom-in;background:var(--surf)}
-.ph img{display:block;width:100%;height:auto;transition:transform .6s ease,opacity .4s;opacity:0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 6px;position:relative}
+.tease .soft{position:absolute;left:0;right:0;top:48%;bottom:0;z-index:2;pointer-events:none;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 22%);mask-image:linear-gradient(to bottom,transparent 0%,#000 22%)}
+.ph{display:block;width:100%;aspect-ratio:4/5;overflow:hidden;cursor:zoom-in;background:var(--surf);position:relative}
+.ph img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s ease,opacity .4s;opacity:0}
 .ph img.in{opacity:1}
 .ph:hover img{transform:scale(1.02)}
+.ph.lk{cursor:default}
+.ph.lk img{filter:blur(8px);transform:scale(1.08)}
+.ph.lk:hover img{transform:scale(1.08)}
+.tease{position:relative;padding-bottom:40px}
+.tease.fade .grid{-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 26%,rgba(0,0,0,.62) 38%,rgba(0,0,0,.32) 50%,rgba(0,0,0,.14) 62%,rgba(0,0,0,.04) 74%,transparent 86%);mask-image:linear-gradient(to bottom,#000 0%,#000 26%,rgba(0,0,0,.62) 38%,rgba(0,0,0,.32) 50%,rgba(0,0,0,.14) 62%,rgba(0,0,0,.04) 74%,transparent 86%)}
+.tease .more{position:absolute;left:0;right:0;bottom:12%;text-align:center;z-index:3;pointer-events:none}
+.tease .more b{display:block;font-size:clamp(22px,3vw,32px);font-weight:500;letter-spacing:-0.02em}
+.tease .more span{color:var(--mut);font-size:15px}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:16px clamp(16px,4vw,64px) calc(16px + env(safe-area-inset-bottom));background:rgba(8,8,8,.82);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;z-index:5}
 .bar[hidden]{display:none}
 .bar p{flex:1;font-size:15px;color:var(--mut);line-height:1.35}
@@ -47,7 +56,7 @@ h1{font-size:clamp(44px,9vw,120px);font-weight:500;letter-spacing:-0.045em;line-
 .state p{color:var(--mut);margin-top:18px;font-size:17px}
 .state a{text-decoration:underline}
 footer{padding:0 clamp(20px,4vw,64px) 140px;color:var(--mut);font-size:14px}
-@media(max-width:600px){.grid{columns:2 140px;column-gap:4px;padding:0 4px 150px}.ph{margin-bottom:4px}.bar p{font-size:13px}.bar p b{font-size:15px}.pay{height:52px;padding:0 22px;font-size:15px}.lb .prev,.lb .next{display:none}}
+@media(max-width:600px){footer{visibility:hidden;font-size:0;padding-bottom:120px}.grid{gap:3px;padding:0 3px}.tease{padding-bottom:24px}.tease .more{bottom:8%}.tease .more span{font-size:13px}.bar p{font-size:13px}.bar p b{font-size:15px}.pay{height:52px;padding:0 22px;font-size:15px}.lb .prev,.lb .next{display:none}}
 @media(prefers-reduced-motion:reduce){.ph img{transition:none}}
 </style>
 </head>
@@ -89,13 +98,19 @@ footer{padding:0 clamp(20px,4vw,64px) 140px;color:var(--mut);font-size:14px}
     return;
   }
 
-  const photos = g.photos, N = photos.length;
+  const CLEAR = 6, SHOW = 9;
+  const all = g.photos, ordered = all.filter(p => !p.blur).concat(all.filter(p => p.blur));
+  const tiles = ordered.slice(0, all.length > CLEAR ? SHOW : CLEAR), photos = tiles.slice(0, CLEAR), N = photos.length;
+  const fade = all.length > CLEAR, more = all.length - photos.length;
   document.title = `${g.title} — Premier Studio FL`;
-  $('#count').textContent = `${N} photo${N > 1 ? 's' : ''}`;
+  $('#count').textContent = `${all.length} photo${all.length > 1 ? 's' : ''}`;
   const meta = (g.subtitle || '').split('  |  ').filter(Boolean);
   app.innerHTML = `<section class="hero"><p class="kick">Your photos are ready</p><h1>${esc(g.title)}</h1>
     <div class="meta">${meta.map(m => `<span>${esc(m)}</span>`).join('')}</div></section>
-    <div class="grid" id="grid">${photos.map((p, i) => `<button class="ph" data-i="${i}" aria-label="Open photo ${i + 1}"><img src="${esc(store.photoUrl(p.path))}" width="${+p.w || 4}" height="${+p.h || 5}" alt="Photo ${i + 1}" loading="${i < 6 ? 'eager' : 'lazy'}"></button>`).join('')}</div>
+    <div class="tease${fade ? ' fade' : ''}"><div class="grid" id="grid">${tiles.map((p, i) => i < CLEAR
+      ? `<button class="ph" data-i="${i}" aria-label="Open photo ${i + 1}"><img src="${esc(store.photoUrl(p.path))}" alt="Photo ${i + 1}" loading="eager"></button>`
+      : `<div class="ph lk"><img src="${esc(store.photoUrl(p.path))}" alt="" loading="lazy"></div>`).join('')}${fade ? '<div class="soft"></div>' : ''}</div>
+    ${more > 0 ? `<p class="more"><b>+${more} more photo${more > 1 ? 's' : ''}</b><span>Unlock to see the full gallery</span></p>` : ''}</div>
     <footer>Questions? <a href="mailto:premierstudiofl@gmail.com">premierstudiofl@gmail.com</a></footer>`;
   app.querySelectorAll('.ph img').forEach(im => { if (im.complete) im.classList.add('in'); else im.onload = () => im.classList.add('in'); });
 
