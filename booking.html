@@ -111,8 +111,8 @@ h1{font-size:clamp(2.6rem,6vw,4.2rem);font-weight:500;line-height:1;letter-spaci
 .pickbar .what{min-width:0;}
 .pickbar .what b{display:block;font-size:1.6rem;font-weight:500;letter-spacing:-0.02em;line-height:1.1;}
 .pickbar .what span{display:block;color:var(--muted);font-size:0.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.pickbar .btn{display:inline-flex;align-items:center;gap:0.8rem;flex:none;}
-.pickbar .btn svg{width:16px;height:16px;}
+.pickbar .btn,.actions .btn{display:inline-flex;align-items:center;justify-content:center;gap:0.8rem;flex:none;}
+.pickbar .btn svg,.actions .btn svg{width:16px;height:16px;}
 body.picking [data-step="2"] #next2{display:none;}
 body.picking [data-step="2"]{padding-bottom:7rem;}
 .recap{border-top:1px solid var(--line);margin:0 0 2.5rem;}
@@ -135,7 +135,9 @@ footer a{text-decoration:none;color:var(--white);}
   .cal{gap:2px;}
   .d{font-size:0.98rem;}
   .actions{position:sticky;bottom:0;background:linear-gradient(transparent,var(--black) 35%);padding:1.5rem 0 1rem;margin-top:2rem;}
-  .btn{flex:1;padding:0 1rem;}
+  .btn{padding:0 1.4rem;}
+  .actions .btn{flex:none;min-width:150px;}
+  .actions .btn-back{padding:1rem 0.6rem;margin-left:-0.1rem;}
   footer{padding:1.5rem;}
   .pickbar .in{padding:0.9rem 1.25rem calc(0.9rem + env(safe-area-inset-bottom));}
   .pickbar .what b{font-size:1.3rem;}
@@ -178,7 +180,7 @@ footer a{text-decoration:none;color:var(--white);}
         <button type="button" data-part="eve" role="tab">Evening</button>
       </div>
       <div class="tgrid" id="tgrid"></div>
-      <div class="actions"><button class="btn-back" id="back1">Back</button><button class="btn" id="next1" disabled>Continue</button></div>
+      <div class="actions"><button class="btn-back" id="back1">Back</button><button class="btn" id="next1" disabled>Continue<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
     </div>
   </section>
 
@@ -189,7 +191,7 @@ footer a{text-decoration:none;color:var(--white);}
     <p class="sum" id="sum2"></p>
     <div class="svcs" id="svcs"></div>
     <p class="fine">You only pay after we confirm. Travel outside Sarasota &amp; Manatee may add a fee.</p>
-    <div class="actions"><button class="btn-back" data-back>Back</button><button class="btn" id="next2" disabled>Continue</button></div>
+    <div class="actions"><button class="btn-back" data-back>Back</button><button class="btn" id="next2" disabled>Continue<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
   </section>
 
   <!-- STEP 3 -->
@@ -208,7 +210,7 @@ footer a{text-decoration:none;color:var(--white);}
     </div>
     <div class="fg"><label for="fLoc">What field are you playing on? <em class="ast" aria-hidden="true">*</em></label><input id="fLoc" name="location" placeholder="Field name, park or address" required></div>
     <p class="err" id="err3" role="alert"></p>
-    <div class="actions"><button class="btn-back" data-back>Back</button><button class="btn" id="next3">Continue</button></div>
+    <div class="actions"><button class="btn-back" data-back>Back</button><button class="btn" id="next3">Continue<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
   </section>
 
   <!-- STEP 4 -->
