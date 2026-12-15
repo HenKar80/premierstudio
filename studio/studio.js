@@ -792,13 +792,13 @@
 
     $('#earningsBody').innerHTML = `<div class="inner">
       <div class="totals">
-        <div class="total main"><div class="k">Earned</div><div class="v num">${money(earned)}</div>${diff ? `<div class="d">${diff}</div>` : ''}</div>
-        <div class="total"><div class="k">Paid</div><div class="v num">${money(paid)}</div></div>
+        <div class="total main"><div class="k">Earned</div><div class="v num" style="color:var(--green)">${money(earned)}</div>${diff ? `<div class="d">${diff}</div>` : ''}</div>
+        <div class="total"><div class="k">Paid</div><div class="v num" style="color:var(--green)">${money(paid)}</div></div>
         <div class="total"><div class="k">Owed</div><div class="v num" style="${earned - paid > 0 ? 'color:var(--red)' : ''}">${money(earned - paid)}</div></div>
         <div class="total"><div class="k">Sessions</div><div class="v num">${list.length}</div></div>
       </div>
-      <div class="key"><span><i style="background:var(--text)"></i>Paid</span><span><i style="background:#2a2a2a"></i>Owed</span></div>
-      <div class="chart">${buckets.map(bk => `<div class="col-bar${bk.cur ? ' cur' : ''}" title="${esc(String(bk.l || bk.a))}: ${money(bk.v)}"><div class="f" style="height:${bk.v / max * 100}%"><div class="p" style="height:${bk.v ? bk.c / bk.v * 100 : 0}%"></div></div></div>`).join('')}</div>
+      <div class="key"><span><i style="background:var(--green)"></i>Paid</span><span><i style="background:var(--red)"></i>Owed</span></div>
+      <div class="chart">${buckets.map(bk => `<div class="col-bar${bk.cur ? ' cur' : ''}" title="${esc(String(bk.l || bk.a))}: ${money(bk.v)}"><div class="f${bk.v ? ' o' : ''}" style="height:${bk.v / max * 100}%"><div class="p" style="height:${bk.v ? bk.c / bk.v * 100 : 0}%"></div></div></div>`).join('')}</div>
       <div class="axis">${buckets.map(bk => `<span>${bk.l}</span>`).join('')}</div>
       ${list.length ? list.map(b => { const amt = amountOf(b), full = amt && collectedOf(b) >= amt;
         return `<div class="e-row" data-id="${b.id}"><span class="d"><span class="hide">${DOW[parse(b.date).getDay()]}, </span>${MONTHS[parse(b.date).getMonth()].slice(0, 3)} ${parse(b.date).getDate()}</span><div><div>${esc(label(b))}</div><div class="s hide">${esc(svcText(b))}</div></div><span class="num">${money(amt)}</span><button class="paid-btn ${full ? 'y' : 'n'}" data-pay="${b.id}" title="Click to change">${full ? 'Paid' : 'Owed'}</button></div>`; }).join('')
