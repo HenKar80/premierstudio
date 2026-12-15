@@ -100,7 +100,7 @@ h1{font-size:clamp(2.6rem,6vw,4.2rem);font-weight:500;line-height:1;letter-spaci
 .jsy.on{opacity:1;transform:none;}
 .jsy svg{width:100%;height:100%;display:block;}
 .jsy text{font:800 17px 'Plus Jakarta Sans',sans-serif;fill:var(--black);letter-spacing:-0.02em;}
-.loc2{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:1.5rem;}
+.loc2{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:1.5rem;}
 .loc2 .fg{position:relative;}
 
 .actions{display:flex;justify-content:space-between;align-items:center;margin-top:3rem;gap:1rem;}
@@ -213,14 +213,22 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
       <label>What sport? <em class="ast" aria-hidden="true">*</em></label>
       <div class="chips sports" id="sportChips"></div>
     </div>
-    <div class="fg">
+    <div class="fg" id="secPlayers">
       <label>Player name and jersey number <em class="ast" aria-hidden="true">*</em></label>
       <div class="player-list" id="playerList"></div>
       <button type="button" class="add-link" id="addP">+ Add another player</button>
     </div>
+    <div id="secTeam" hidden>
+      <div class="fg"><label for="fTeam">Team name <em class="ast" aria-hidden="true">*</em></label><input id="fTeam" maxlength="100" placeholder="Lakewood Ranch FC U12" autocomplete="off"></div>
+      <div class="fg"><label for="fCoach">Coach or manager name <em class="ast" aria-hidden="true">*</em></label><input id="fCoach" maxlength="80" placeholder="Alex Johnson" autocomplete="off"></div>
+    </div>
+    <div id="secTrainer" hidden>
+      <div class="fg"><label for="fTrainer">Trainer or coach name <em class="ast" aria-hidden="true">*</em></label><input id="fTrainer" maxlength="80" placeholder="Alex Johnson" autocomplete="off"></div>
+      <div class="fg"><label for="fHandle">Business or Instagram handle</label><input id="fHandle" maxlength="80" placeholder="@elitespeedtraining" autocomplete="off"></div>
+    </div>
     <div class="loc2">
       <div class="fg"><label for="fLoc">Park or location <em class="ast" aria-hidden="true">*</em></label><input id="fLoc" name="location" placeholder="Twin Rivers Park" autocomplete="off" required></div>
-      <div class="fg fnum"><label for="fField">Field <em class="ast" aria-hidden="true">*</em></label><input id="fField" name="field_no" placeholder="7" maxlength="20" required></div>
+      <div class="fg fnum"><label for="fField">Field, court or area <em class="ast" aria-hidden="true" id="fieldAst">*</em></label><input id="fField" name="field_no" placeholder="Field 7" maxlength="30"></div>
     </div>
     <p class="err" id="err3" role="alert"></p>
     <div class="actions"><button class="btn-back" data-back>Back</button><button class="btn" id="next3">Continue<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
@@ -286,7 +294,7 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
     $('#stepsBar').hidden = n === 5;
     window.scrollTo({ top: 0, behavior: 'smooth' });
     summary(); syncPick();
-    const focus = { 3: '.p-in', 4: '#fName' }[n];
+    const focus = n === 3 ? (modes().p ? '.p-in' : modes().t ? '#fTeam' : '#fTrainer') : n === 4 ? '#fName' : null;
     if (focus) setTimeout(() => { const el = $(focus); if (el && !el.value) el.focus(); }, 250);
   }
   $$('[data-back]').forEach(b => b.addEventListener('click', () => go(B.step - 1)));
@@ -400,7 +408,17 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
     i.addEventListener('input', () => syncJersey(i));
     w.append(i, j); $('#playerList').appendChild(w); syncJersey(i); return i;
   }
+  /* Which questions the picked packages need: players, team + coach, or trainer */
+  function modes() {
+    const sel = Object.keys(B.services).map(id => cfg.services.find(x => x.id === id)).filter(Boolean);
+    const t = sel.some(s => s.ask === 'team'), c = sel.some(s => s.ask === 'trainer');
+    return { p: sel.some(s => !s.ask) || (!t && !c), t, c };
+  }
   function syncPlayers() {
+    const m = modes();
+    $('#secPlayers').hidden = !m.p; $('#secTeam').hidden = !m.t; $('#secTrainer').hidden = !m.c;
+    $('#fieldAst').hidden = m.c && !m.p && !m.t;
+    if (!m.p) return;
     const want = Math.min(playerCount(), 12);
     for (let i = $$('.p-in').length; i < want; i++) addPlayerInput();
     $$('.p-in').forEach((el, i) => { if (i >= want && !el.value) el.parentElement.remove(); });
@@ -411,7 +429,7 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
     const c = e.target.closest('[data-s]'); if (!c) return;
     B.sport = c.dataset.s; $$('#sportChips .chip').forEach(x => x.classList.toggle('on', x === c)); $('#err3').textContent = '';
   });
-  ['#fLoc', '#fField'].forEach(s => $(s).addEventListener('input', () => { $('#err3').textContent = ''; }));
+  ['#fLoc', '#fField', '#fTeam', '#fCoach', '#fTrainer'].forEach(s => $(s).addEventListener('input', () => { $('#err3').textContent = ''; }));
   const placeText = () => {
     const park = $('#fLoc').value.trim(), f = $('#fField').value.trim();
     return [park, /^\d+[a-z]?$/i.test(f) ? 'Field ' + f : f].filter(Boolean).join(' · ');
@@ -419,10 +437,14 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
   $('#next3').addEventListener('click', () => {
     const err = $('#err3');
     if (!B.sport) { err.textContent = 'Please pick the sport.'; return; }
-    const emptyP = $$('.p-in').find(i => !i.value.trim());
+    const m = modes();
+    const emptyP = m.p && $$('.p-in').find(i => !i.value.trim());
     if (emptyP) { err.textContent = 'Please add each player\'s name and jersey number.'; return emptyP.focus(); }
+    if (m.t && !$('#fTeam').value.trim()) { err.textContent = 'Please add the team name.'; return $('#fTeam').focus(); }
+    if (m.t && !$('#fCoach').value.trim()) { err.textContent = 'Please add the coach or manager name.'; return $('#fCoach').focus(); }
+    if (m.c && !$('#fTrainer').value.trim()) { err.textContent = 'Please add the trainer or coach name.'; return $('#fTrainer').focus(); }
     if (!$('#fLoc').value.trim()) { err.textContent = 'Please tell us the park or location.'; return $('#fLoc').focus(); }
-    if (!$('#fField').value.trim()) { err.textContent = 'Please add the field number.'; return $('#fField').focus(); }
+    if (!$('#fieldAst').hidden && !$('#fField').value.trim()) { err.textContent = 'Please add the field, court or area.'; return $('#fField').focus(); }
     err.textContent = ''; go(4);
   });
 
@@ -445,12 +467,17 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
     if (f.website.value) return;
     if (f.client_name.value.trim().length < 2) { err.textContent = 'Please add your name.'; return f.client_name.focus(); }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.client_email.value.trim())) { err.textContent = 'Please add a valid email so we can confirm.'; return f.client_email.focus(); }
-    const players = $$('.p-in').map(i => i.value.trim()).filter(Boolean);
+    const m = modes(), v = s => $(s).value.trim();
+    const players = m.p ? $$('.p-in').map(i => i.value.trim()).filter(Boolean) : [];
+    const teamName = m.t ? v('#fTeam') : '', coach = m.t ? v('#fCoach') : '', trainer = m.c ? v('#fTrainer') : '', handle = m.c ? v('#fHandle') : '';
     const payload = {
       date: B.date, start_time: B.time || '', client_name: f.client_name.value.trim(), client_email: f.client_email.value.trim(),
-      client_phone: f.client_phone.value.trim(), sport: B.sport, team: '', location: placeText(),
-      services: Object.entries(B.services).map(([id, qty]) => ({ id, qty })), players, message: f.message.value.trim(),
-      title: players[0] || ''
+      client_phone: f.client_phone.value.trim(), sport: B.sport, team: teamName || handle, location: placeText(),
+      services: Object.entries(B.services).map(([id, qty]) => ({ id, qty })),
+      players: players.concat(coach ? ['Coach ' + coach] : [], trainer && (m.p || m.t) ? ['Trainer ' + trainer] : []),
+      message: f.message.value.trim(),
+      title: players[0] || teamName || trainer || '',
+      who: { players, teamName, coach, trainer, handle }
     };
     const btn = $('#submitBtn'); btn.disabled = true; btn.textContent = 'Sending…';
     try {
@@ -459,7 +486,7 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
       if (!localDemo) await notify(payload, store.mode === 'live');
       $('#doneName').textContent = payload.client_name.split(' ')[0];
       const est = estimate();
-      $('#recap').innerHTML = [['When', dayText()], ['Package', svcText().join(', ')], ['Sport', payload.sport], ['Players', players.join(', ')], ['Field', payload.location], ['Estimate', est ? money(est) : '']]
+      $('#recap').innerHTML = [['When', dayText()], ['Package', svcText().join(', ')], ['Sport', payload.sport], ['Players', players.join(', ')], ['Team', teamName], ['Coach', coach], ['Trainer', trainer], ['Handle', handle], ['Location', payload.location], ['Estimate', est ? money(est) : '']]
         .filter(r => r[1]).map(r => `<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('');
       go(5);
     } catch (ex) {
@@ -474,10 +501,12 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
       _subject: `New booking request — ${p.client_name} · ${p.date}`,
       name: p.client_name, email: p.client_email, phone: p.client_phone, date: dayText(),
       package: svcText().join(', '), estimate: estimate() ? money(estimate()) : 'Custom',
-      sport: p.sport, field: p.location, players: p.players.join(', '), message: p.message,
+      sport: p.sport, location: p.location, players: p.who.players.join(', '), team: p.who.teamName, coach: p.who.coach,
+      trainer: p.who.trainer, handle: p.who.handle, message: p.message,
       review: saved ? 'Accept it in your studio calendar: ' + location.origin + '/studio/#requests' : 'Reply to this email to confirm.'
     };
-    const res = await fetch(cfg.formspreeEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    Object.keys(body).forEach(k => { if (body[k] === '') delete body[k]; });
+    const res = await fetch(cfg.formspreeEndpoint,{ method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
     if (!saved && (!res || !res.ok)) throw new Error('We could not send your request. Please email premierstudiofl@gmail.com.');
   }
 
