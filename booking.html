@@ -94,6 +94,8 @@ h1{font-size:clamp(2.6rem,6vw,4.2rem);font-weight:500;line-height:1;letter-spaci
 .add-link{font-size:0.9rem;color:var(--muted);margin-top:0.6rem;}
 .add-link:hover{color:var(--white);}
 .hp{position:absolute;left:-9999px;opacity:0;height:0;width:0;}
+.loc2{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:1.5rem;}
+.loc2 .fg{position:relative;}
 
 .actions{display:flex;justify-content:space-between;align-items:center;margin-top:3rem;gap:1rem;}
 .btn{height:54px;padding:0 2.6rem;background:var(--white);color:var(--black);font-size:0.72rem;letter-spacing:0.22em;text-transform:uppercase;font-weight:500;transition:opacity .2s;}
@@ -208,7 +210,10 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
       <div class="player-list" id="playerList"></div>
       <button type="button" class="add-link" id="addP">+ Add another player</button>
     </div>
-    <div class="fg"><label for="fLoc">What field are you playing on? <em class="ast" aria-hidden="true">*</em></label><input id="fLoc" name="location" placeholder="Field name, park or address" required></div>
+    <div class="loc2">
+      <div class="fg"><label for="fLoc">Park or location <em class="ast" aria-hidden="true">*</em></label><input id="fLoc" name="location" placeholder="Twin Rivers Park" autocomplete="off" required></div>
+      <div class="fg fnum"><label for="fField">Field <em class="ast" aria-hidden="true">*</em></label><input id="fField" name="field_no" placeholder="7" maxlength="20" required></div>
+    </div>
     <p class="err" id="err3" role="alert"></p>
     <div class="actions"><button class="btn-back" data-back>Back</button><button class="btn" id="next3">Continue<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
   </section>
@@ -388,13 +393,18 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
     const c = e.target.closest('[data-s]'); if (!c) return;
     B.sport = c.dataset.s; $$('#sportChips .chip').forEach(x => x.classList.toggle('on', x === c)); $('#err3').textContent = '';
   });
-  $('#fLoc').addEventListener('input', () => { $('#err3').textContent = ''; });
+  ['#fLoc', '#fField'].forEach(s => $(s).addEventListener('input', () => { $('#err3').textContent = ''; }));
+  const placeText = () => {
+    const park = $('#fLoc').value.trim(), f = $('#fField').value.trim();
+    return [park, /^\d+[a-z]?$/i.test(f) ? 'Field ' + f : f].filter(Boolean).join(' · ');
+  };
   $('#next3').addEventListener('click', () => {
     const err = $('#err3');
     if (!B.sport) { err.textContent = 'Please pick the sport.'; return; }
     const emptyP = $$('.p-in').find(i => !i.value.trim());
     if (emptyP) { err.textContent = 'Please add each player\'s name and jersey number.'; return emptyP.focus(); }
-    if (!$('#fLoc').value.trim()) { err.textContent = 'Please tell us which field you play on.'; return $('#fLoc').focus(); }
+    if (!$('#fLoc').value.trim()) { err.textContent = 'Please tell us the park or location.'; return $('#fLoc').focus(); }
+    if (!$('#fField').value.trim()) { err.textContent = 'Please add the field number.'; return $('#fField').focus(); }
     err.textContent = ''; go(4);
   });
 
@@ -420,7 +430,7 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
     const players = $$('.p-in').map(i => i.value.trim()).filter(Boolean);
     const payload = {
       date: B.date, start_time: B.time || '', client_name: f.client_name.value.trim(), client_email: f.client_email.value.trim(),
-      client_phone: f.client_phone.value.trim(), sport: B.sport, team: '', location: $('#fLoc').value.trim(),
+      client_phone: f.client_phone.value.trim(), sport: B.sport, team: '', location: placeText(),
       services: Object.entries(B.services).map(([id, qty]) => ({ id, qty })), players, message: f.message.value.trim(),
       title: players[0] || ''
     };
