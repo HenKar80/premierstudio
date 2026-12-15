@@ -204,7 +204,7 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
       <div class="chips sports" id="sportChips"></div>
     </div>
     <div class="fg">
-      <label>Player name and jersey number</label>
+      <label>Player name and jersey number <em class="ast" aria-hidden="true">*</em></label>
       <div class="player-list" id="playerList"></div>
       <button type="button" class="add-link" id="addP">+ Add another player</button>
     </div>
@@ -392,6 +392,8 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
   $('#next3').addEventListener('click', () => {
     const err = $('#err3');
     if (!B.sport) { err.textContent = 'Please pick the sport.'; return; }
+    const emptyP = $$('.p-in').find(i => !i.value.trim());
+    if (emptyP) { err.textContent = 'Please add each player\'s name and jersey number.'; return emptyP.focus(); }
     if (!$('#fLoc').value.trim()) { err.textContent = 'Please tell us which field you play on.'; return $('#fLoc').focus(); }
     err.textContent = ''; go(4);
   });
