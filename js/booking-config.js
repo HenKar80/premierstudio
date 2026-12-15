@@ -26,10 +26,10 @@ window.PSFL_CONFIG = {
   services: [
     { id: 'individual',     name: 'Individual — Game Day',   price: 100, unit: 'player',  note: '25+ edited photos' },
     { id: 'group-game',     name: 'Small Group — Game Day',  price: 35,  unit: 'player',  note: 'Min. 3 players', min: 3 },
-    { id: 'team-game',      name: 'Team — Game Day',         price: 400, unit: 'team',    note: 'Whole roster, one game' },
-    { id: 'training',       name: 'Training Session',        price: 150, unit: 'session', note: '1 hour, 25+ photos' },
+    { id: 'team-game',      name: 'Team — Game Day',         price: 400, unit: 'team',    note: 'Whole roster, one game', ask: 'team' },
+    { id: 'training',       name: 'Training Session',        price: 150, unit: 'session', note: '1 hour, 25+ photos', ask: 'team' },
     { id: 'group-training', name: 'Small Group Training',    price: 35,  unit: 'player',  note: '3–5 players', min: 3, max: 5 },
-    { id: 'trainer',        name: 'Trainer Content Session', price: 200, unit: 'session', note: 'For trainers & coaches' },
+    { id: 'trainer',        name: 'Trainer Content Session', price: 200, unit: 'session', note: 'For trainers & coaches', ask: 'trainer' },
     { id: 'custom',         name: 'Other / Custom',          price: 0,   unit: 'custom',  note: "Tell us what you need" }
   ],
 
