@@ -52,8 +52,15 @@ h1{font-size:clamp(2.6rem,6vw,4.2rem);font-weight:500;line-height:1;letter-spaci
 .d.today::after{content:'';position:absolute;bottom:7px;width:4px;height:4px;border-radius:50%;background:currentColor;}
 .d.sel{background:var(--white);color:var(--black);font-weight:600;}
 .d.empty{visibility:hidden;}
-.times{margin-top:2.5rem;}
-.times p{font-size:0.95rem;color:var(--muted);margin-bottom:0.9rem;}
+.seg{display:flex;gap:4px;padding:4px;background:var(--surface);border-radius:14px;margin-bottom:1.6rem;}
+.seg button{flex:1;height:44px;border-radius:10px;font-size:0.95rem;color:var(--muted);transition:background .15s,color .15s;}
+.seg button.on{background:var(--white);color:var(--black);font-weight:500;}
+.tgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+.tgrid button{height:56px;border-radius:14px;background:var(--surface);font-size:1.1rem;letter-spacing:-0.01em;transition:background .15s,color .15s;}
+.tgrid button:hover{background:#1f1f1f;}
+.tgrid button.on{background:var(--white);color:var(--black);font-weight:600;}
+.tgrid button small{font-size:0.75em;color:inherit;opacity:0.6;margin-left:2px;}
+@media(max-width:480px){.tgrid button{height:52px;font-size:1rem;}}
 .chips{display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;}
 .chip{height:44px;padding:0 1.2rem;border-radius:12px;background:var(--surface);font-size:0.95rem;color:var(--muted);transition:background .15s,color .15s;}
 .chip:hover{color:var(--white);}
@@ -135,23 +142,30 @@ footer a{text-decoration:none;color:var(--white);}
 
   <!-- STEP 1 -->
   <section class="step fade" data-step="1">
-    <p class="kicker">Step 1 of 4</p>
-    <h1>When's the game?</h1>
-    <div class="cal-head">
-      <b id="monthLabel"></b>
-      <div class="arrows">
-        <button class="arrow" id="prevM" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-        <button class="arrow" id="nextM" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div id="paneDay">
+      <p class="kicker">Step 1 of 4</p>
+      <h1>When's the game?</h1>
+      <div class="cal-head">
+        <b id="monthLabel"></b>
+        <div class="arrows">
+          <button class="arrow" id="prevM" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button class="arrow" id="nextM" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
       </div>
+      <div class="cal" id="cal"></div>
     </div>
-    <div class="cal" id="cal"></div>
-    <div class="times" id="timeRow" hidden>
-      <p>What time does the game start? <em class="ast" aria-hidden="true">*</em></p>
-      <div class="chips" id="quickTimes">
-        <label class="chip" id="exactTime">Start time <input type="time" id="startTime" step="900" aria-label="Start time" required></label>
+    <div id="paneTime" class="fade" hidden>
+      <p class="kicker">Step 1 of 4</p>
+      <h1>What time does it start?</h1>
+      <p class="sum" id="sumDay"></p>
+      <div class="seg" id="dayPart" role="tablist">
+        <button type="button" data-part="am" role="tab">Morning</button>
+        <button type="button" data-part="pm" role="tab">Afternoon</button>
+        <button type="button" data-part="eve" role="tab">Evening</button>
       </div>
+      <div class="tgrid" id="tgrid"></div>
+      <div class="actions"><button class="btn-back" id="back1">Back</button><button class="btn" id="next1" disabled>Continue</button></div>
     </div>
-    <div class="actions"><span></span><button class="btn" id="next1" disabled>Continue</button></div>
   </section>
 
   <!-- STEP 2 -->
@@ -230,7 +244,6 @@ footer a{text-decoration:none;color:var(--white);}
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const first = new Date(today); first.setDate(first.getDate() + (cfg.minNoticeDays || 0));
   const last = new Date(today); last.setDate(last.getDate() + (cfg.bookingWindowDays || 180));
-  const TIMES = { '08:00': 'Morning', '12:00': 'Afternoon', '17:00': 'Evening' };
 
   const B = { date: null, time: '', sport: '', services: {}, step: 1 };
   let view = new Date(first.getFullYear(), first.getMonth(), 1);
@@ -273,19 +286,38 @@ footer a{text-decoration:none;color:var(--white);}
     }
     $('#cal').innerHTML = h;
   }
+  const PARTS = { am: [6, 12], pm: [12, 17], eve: [17, 22] };
+  const partOf = t => { const h = +t.split(':')[0]; return h < 12 ? 'am' : h < 17 ? 'pm' : 'eve'; };
+  let part = 'am';
+  function drawTimes() {
+    $$('#dayPart button').forEach(x => { const on = x.dataset.part === part; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+    const [h0, h1] = PARTS[part]; let h = '';
+    for (let hr = h0; hr < h1; hr++) for (const m of [0, 15, 30, 45]) {
+      const mm = String(m).padStart(2, '0'), v = String(hr).padStart(2, '0') + ':' + mm, hh = hr % 12 || 12, ap = hr < 12 ? 'am' : 'pm';
+      h += '<button type="button" data-t="' + v + '" class="' + (B.time === v ? 'on' : '') + '" aria-label="' + hh + ':' + mm + ' ' + ap.toUpperCase() + '">' + hh + ':' + mm + '</button>';
+    }
+    $('#tgrid').innerHTML = h;
+  }
+  function showTime(on) {
+    $('#paneDay').hidden = on; $('#paneTime').hidden = !on;
+    if (on) {
+      const d = parse(B.date);
+      $('#sumDay').innerHTML = '<b>' + d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + '</b>';
+      if (B.time) part = partOf(B.time);
+      drawTimes(); syncNext1();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
   $('#cal').addEventListener('click', e => {
     const b = e.target.closest('[data-d]'); if (!b || b.disabled) return;
-    B.date = b.dataset.d; draw();
-    const tr = $('#timeRow'); if (tr.hidden) { tr.hidden = false; tr.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
-    syncNext1();
+    B.date = b.dataset.d; draw(); setTimeout(() => showTime(true), 180);
   });
+  $('#dayPart').addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (!b) return; part = b.dataset.part; drawTimes(); });
+  $('#tgrid').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; B.time = b.dataset.t; drawTimes(); syncNext1(); });
+  $('#back1').addEventListener('click', () => showTime(false));
   const syncNext1 = () => { $('#next1').disabled = !(B.date && B.time); };
   $('#prevM').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderCal(); });
   $('#nextM').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderCal(); });
-  $('#startTime').addEventListener('input', e => {
-    B.time = e.target.value;
-    $('#exactTime').classList.toggle('on', !!B.time); syncNext1();
-  });
   $('#next1').addEventListener('click', () => go(2));
 
   /* Step 2: packages */
@@ -341,7 +373,7 @@ footer a{text-decoration:none;color:var(--white);}
   /* Summary line */
   const estimate = () => Object.entries(B.services).reduce((t, [id, q]) => { const s = cfg.services.find(x => x.id === id); return t + (s ? s.price * q : 0); }, 0);
   const svcText = () => Object.entries(B.services).map(([id, q]) => { const s = cfg.services.find(x => x.id === id); return (s.unit === 'player' && q > 1 ? q + ' × ' : '') + s.name; });
-  const dayText = () => B.date ? parse(B.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + (B.time ? ', ' + (TIMES[B.time] ? TIMES[B.time].toLowerCase() : time12(B.time)) : '') : '';
+  const dayText = () => B.date ? parse(B.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + (B.time ? ', ' + time12(B.time) : '') : '';
   function summary() {
     const est = estimate(), custom = 'custom' in B.services;
     const price = est ? money(est) + (custom ? '+' : '') : custom ? 'custom quote' : '';
