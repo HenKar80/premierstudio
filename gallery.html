@@ -28,6 +28,14 @@ h1{font-size:clamp(44px,9vw,120px);font-weight:500;letter-spacing:-0.045em;line-
 .ph img{display:block;width:100%;height:auto;transition:transform .6s ease,opacity .4s;opacity:0}
 .ph img.in{opacity:1}
 .ph:hover img{transform:scale(1.02)}
+.grid.locked{padding-bottom:40px}
+.grid:has(+ .more){padding-bottom:0}
+.more{padding:72px clamp(20px,4vw,64px) 28px}
+.more h2{font-size:clamp(28px,4vw,44px);font-weight:500;letter-spacing:-0.03em;line-height:1.05}
+.more p{color:var(--mut);margin-top:10px;font-size:16px;max-width:46ch}
+.ph.lk{cursor:default}
+.ph.lk img{transform:scale(1.06);filter:blur(6px)}
+.ph.lk:hover img{transform:scale(1.06)}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:16px clamp(16px,4vw,64px) calc(16px + env(safe-area-inset-bottom));background:rgba(8,8,8,.82);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;z-index:5}
 .bar[hidden]{display:none}
 .bar p{flex:1;font-size:15px;color:var(--mut);line-height:1.35}
@@ -89,13 +97,15 @@ footer{padding:0 clamp(20px,4vw,64px) 140px;color:var(--mut);font-size:14px}
     return;
   }
 
-  const photos = g.photos, N = photos.length;
+  const all = g.photos, photos = all.filter(p => !p.blur), locked = all.filter(p => p.blur), N = photos.length;
   document.title = `${g.title} — Premier Studio FL`;
-  $('#count').textContent = `${N} photo${N > 1 ? 's' : ''}`;
+  $('#count').textContent = `${all.length} photo${all.length > 1 ? 's' : ''}`;
   const meta = (g.subtitle || '').split('  |  ').filter(Boolean);
   app.innerHTML = `<section class="hero"><p class="kick">Your photos are ready</p><h1>${esc(g.title)}</h1>
     <div class="meta">${meta.map(m => `<span>${esc(m)}</span>`).join('')}</div></section>
     <div class="grid" id="grid">${photos.map((p, i) => `<button class="ph" data-i="${i}" aria-label="Open photo ${i + 1}"><img src="${esc(store.photoUrl(p.path))}" width="${+p.w || 4}" height="${+p.h || 5}" alt="Photo ${i + 1}" loading="${i < 6 ? 'eager' : 'lazy'}"></button>`).join('')}</div>
+    ${locked.length ? `<section class="more"><h2>${locked.length} more photo${locked.length > 1 ? 's' : ''}</h2><p>Unlock the full gallery to see every photo in full resolution, without the logo.</p></section>
+    <div class="grid locked">${locked.map((p, i) => `<div class="ph lk"><img src="${esc(store.photoUrl(p.path))}" width="${+p.w || 4}" height="${+p.h || 5}" alt="" loading="lazy"></div>`).join('')}</div>` : ''}
     <footer>Questions? <a href="mailto:premierstudiofl@gmail.com">premierstudiofl@gmail.com</a></footer>`;
   app.querySelectorAll('.ph img').forEach(im => { if (im.complete) im.classList.add('in'); else im.onload = () => im.classList.add('in'); });
 

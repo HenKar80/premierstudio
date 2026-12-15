@@ -522,7 +522,7 @@
   function renderGal() {
     const g = G.g, ph = g ? g.photos : [];
     $('#galCount').textContent = ph.length ? `${ph.length} photo${ph.length > 1 ? 's' : ''}` : '';
-    $('#galThumbs').innerHTML = ph.map((p, i) => `<div class="thumb"><img src="${esc(store.photoUrl(p.path))}" alt="" loading="lazy"><button type="button" class="x" data-rm="${i}" aria-label="Remove photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>`).join('');
+    $('#galThumbs').innerHTML = ph.map((p, i) => `<div class="thumb${p.blur ? ' lk' : ''}"><img src="${esc(store.photoUrl(p.path))}" alt="" loading="lazy"><button type="button" class="x" data-rm="${i}" aria-label="Remove photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>`).join('');
     const ready = !!(g && g.id);
     $('#galCopy').disabled = !ready || !ph.length;
     $('#galOpen').hidden = !ready || !ph.length;
@@ -555,15 +555,26 @@
     im.src = '../images/logo/premierstudio-logo.svg';
   }));
   // Shrink a full-size photo to a watermarked web copy, right in the browser.
-  async function shrink(file) {
-    const MAX = 1600;
+  const CLEAR = 6; // parents see this many photos sharp; the rest are uploaded blurred
+  async function shrink(file, blur) {
+    const MAX = blur ? 640 : 1000;
     let src;
     try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
     catch (e) { src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); }
     const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight, k = Math.min(1, MAX / Math.max(w0, h0));
     const w = Math.round(w0 * k), h = Math.round(h0 * k);
     const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+    if (blur) {
+      // Shrink to a few pixels and scale back up, so no detail survives in the file itself.
+      const t = document.createElement('canvas'); t.width = 24; t.height = Math.max(1, Math.round(24 * h / w));
+      t.getContext('2d').drawImage(src, 0, 0, t.width, t.height);
+      x.filter = 'blur(' + Math.round(w * 0.02) + 'px)'; x.drawImage(t, -w * 0.05, -h * 0.05, w * 1.1, h * 1.1); x.filter = 'none';
+      if (src.close) src.close();
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.7));
+      return { blob, w, h };
+    }
+    x.drawImage(src, 0, 0, w, h);
     const logo = await logoImg();
     x.shadowColor = 'rgba(0,0,0,0.3)'; x.shadowBlur = Math.round(w * 0.006);
     if (logo) {
@@ -587,10 +598,11 @@
       let n = G.g.photos.reduce((m, p) => Math.max(m, parseInt((p.path.split('/').pop() || '0'), 10) || 0), 0);
       for (let i = 0; i < files.length; i++) {
         pr.textContent = `Preparing ${i + 1} of ${files.length}…`;
-        const { blob, w, h } = await shrink(files[i]);
+        const blur = G.g.photos.filter(p => !p.blur).length >= CLEAR;
+        const { blob, w, h } = await shrink(files[i], blur);
         const path = `${G.g.slug}/${String(++n).padStart(3, '0')}.jpg`;
         await store.uploadPhoto(path, blob);
-        G.g.photos.push({ path, w, h });
+        G.g.photos.push(blur ? { path, w, h, blur: true } : { path, w, h });
         renderGal();
       }
       await saveGal();
