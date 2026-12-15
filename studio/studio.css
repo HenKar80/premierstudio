@@ -160,6 +160,15 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .req-msg{color:var(--muted);font-size:0.85rem;margin-top:0.4rem;font-style:italic;}
 .req-warn{font-size:0.8rem;color:#d9b36c;margin-top:0.35rem;}
 .req-actions{display:flex;gap:0.5rem;}
+#requestsBody .inner{max-width:none;}
+#requestsBody .empty{padding:18vh 1rem;font-size:1.15rem;}
+#requestsBody .empty b{font-size:clamp(1.8rem,3vw,2.6rem);font-weight:500;letter-spacing:-0.02em;margin-bottom:0.6rem;}
+#requestsBody .req{grid-template-columns:180px minmax(0,1fr) auto;gap:2.5rem;padding:2.6rem 0;}
+#requestsBody .req-date{font-size:0.95rem;}
+#requestsBody .req-date b{font-size:2rem;}
+#requestsBody .req-name{font-size:1.4rem;}
+#requestsBody .req-sub,#requestsBody .req-msg{font-size:1rem;}
+#requestsBody .req-actions .btn{height:48px;padding:0 1.6rem;}
 .section{font-size:0.82rem;color:var(--muted);margin:2.5rem 0 0.8rem;}
 
 /* Earnings */
@@ -330,7 +339,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
   .list-day:first-child{border-top:1px solid var(--line);}
   .item{grid-template-columns:64px minmax(0,1fr) auto;padding:0.6rem 0;gap:0.9rem;}
   .item:hover{background:none;}
-  .req{grid-template-columns:1fr;gap:0.8rem;padding:1.6rem 0;}
+  .req,#requestsBody .req{grid-template-columns:1fr;gap:0.8rem;padding:1.8rem 0;}
   .req-actions{margin-top:0.4rem;}
   .req-actions .btn{flex:1;height:46px;border-radius:12px;}
   .totals{gap:1.8rem 2.5rem;padding-bottom:2rem;}
