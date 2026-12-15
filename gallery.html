@@ -24,7 +24,6 @@ h1{font-size:clamp(44px,9vw,120px);font-weight:500;letter-spacing:-0.045em;line-
 .meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:28px;font-size:16px;color:var(--mut)}
 .meta span:first-child{color:var(--ink);font-weight:500}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 6px;position:relative}
-.tease .soft{position:absolute;left:0;right:0;top:48%;bottom:0;z-index:2;pointer-events:none;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 22%);mask-image:linear-gradient(to bottom,transparent 0%,#000 22%)}
 .ph{display:block;width:100%;aspect-ratio:4/5;overflow:hidden;cursor:zoom-in;background:var(--surf);position:relative}
 .ph img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s ease,opacity .4s;opacity:0}
 .ph img.in{opacity:1}
@@ -109,8 +108,8 @@ footer{padding:0 clamp(20px,4vw,64px) 140px;color:var(--mut);font-size:14px}
     <div class="meta">${meta.map(m => `<span>${esc(m)}</span>`).join('')}</div></section>
     <div class="tease${fade ? ' fade' : ''}"><div class="grid" id="grid">${tiles.map((p, i) => i < CLEAR
       ? `<button class="ph" data-i="${i}" aria-label="Open photo ${i + 1}"><img src="${esc(store.photoUrl(p.path))}" alt="Photo ${i + 1}" loading="eager"></button>`
-      : `<div class="ph lk"><img src="${esc(store.photoUrl(p.path))}" alt="" loading="lazy"></div>`).join('')}${fade ? '<div class="soft"></div>' : ''}</div>
-    ${more > 0 ? `<p class="more"><b>+${more} more photo${more > 1 ? 's' : ''}</b><span>Unlock to see the full gallery</span></p>` : ''}</div>
+      : `<div class="ph lk"><img src="${esc(store.photoUrl(p.path))}" alt="" loading="lazy"></div>`).join('')}</div>
+    ${more > 0 ? `<p class="more"><b>+${more} more photo${more > 1 ? 's' : ''}</b><span>Get the full gallery in high resolution</span></p>` : ''}</div>
     <footer>Questions? <a href="mailto:premierstudiofl@gmail.com">premierstudiofl@gmail.com</a></footer>`;
   app.querySelectorAll('.ph img').forEach(im => { if (im.complete) im.classList.add('in'); else im.onload = () => im.classList.add('in'); });
 
