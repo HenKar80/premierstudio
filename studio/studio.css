@@ -193,6 +193,24 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .paid-btn{font-size:0.8rem;color:var(--muted);text-align:right;}
 .paid-btn.y{color:var(--green);}
 .paid-btn.n{color:var(--red);}
+#earningsBody .inner{max-width:none;}
+@media (min-width:861px){
+  #earningsBody .totals{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem;padding:1rem 0 4rem;}
+  #earningsBody .total .k{font-size:0.95rem;margin-bottom:0.5rem;}
+  #earningsBody .total .v{font-size:clamp(2.2rem,3.2vw,3.2rem);line-height:1;}
+  #earningsBody .total.main .v{font-size:clamp(4rem,8vw,7rem);}
+  #earningsBody .chart{height:clamp(220px,32vh,340px);gap:8px;}
+  #earningsBody .axis{gap:8px;margin-bottom:4rem;}
+  #earningsBody .axis span{font-size:0.8rem;}
+  #earningsBody .col-bar .f{max-width:56px;border-radius:6px;}
+  #earningsBody .key{font-size:0.85rem;margin-bottom:1.5rem;}
+  #earningsBody .e-row{grid-template-columns:180px minmax(0,1fr) auto 110px;gap:2.5rem;padding:1.6rem 0.8rem;}
+  #earningsBody .e-row .d{font-size:1rem;}
+  #earningsBody .e-row > div > div:first-child{font-size:1.25rem;}
+  #earningsBody .e-row > span:nth-child(3){font-size:1.25rem;}
+  #earningsBody .e-row .s{font-size:0.95rem;}
+  #earningsBody .paid-btn{font-size:0.95rem;}
+}
 .export{margin-top:1.5rem;}
 
 /* Sheet (booking form) */
