@@ -62,7 +62,9 @@
   async function boot() {
     if (store.mode === 'demo') { $('#demoBanner').hidden = false; return enterApp(); }
     store.onAuthEvent(evt => { if (evt === 'PASSWORD_RECOVERY') { showLogin(); $('#loginForm').hidden = true; $('#newPwForm').hidden = false; } });
-    const user = await store.getUser().catch(() => null);
+    let user = null;
+    try { user = await store.getUser(); }
+    catch (e) { if (readCopy()) return enterApp(); } // no signal: open with the bookings saved on this device
     if (user && store.needsPassword) { showLogin(); $('#loginForm').hidden = true; $('#newPwForm').hidden = false; return; }
     if (user) return checkStaff();
     showLogin();
@@ -105,7 +107,7 @@
     F.sport.innerHTML = '<option value="">None</option>' + cfg.sports.map(s => `<option>${esc(s)}</option>`).join('');
     setCal(S.cal, true);
     await reload();
-    store.subscribe(debounce(reload, 300));
+    if (!S.subscribed) { S.subscribed = true; store.subscribe(debounce(reload, 300)); }
     store.cleanupGalleries(30).catch(e => console.warn('Gallery cleanup', e));
     if (location.hash === '#requests' || /view=requests/.test(location.hash)) setView('requests');
   }
@@ -133,7 +135,9 @@
       const copy = readCopy();
       if (copy && !S.bookings.length) { S.bookings = copy.bookings || []; S.blocked = copy.blocked || []; renderAll(); }
       const when = copy ? new Date(copy.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
-      showSync(S.bookings.length
+      const off = !navigator.onLine || e.message === 'offline';
+      showSync(off && S.bookings.length ? `No connection. Showing your bookings as of ${when}. They update when you're back online.`
+        : S.bookings.length
         ? `Can't reach your bookings right now. Showing the copy saved ${when ? 'on ' + when : 'earlier'}. Your bookings are safe online.`
         : "Can't reach your bookings right now. Your bookings are safe online.");
       retryT = setTimeout(reload, 15000);
@@ -175,7 +179,7 @@
       if (a === 'off') openOff();
       if (a === 'fs') toggleFS();
       if (a === 'backup') downloadBackup();
-      if (a === 'out') { await store.signOut(); location.reload(); }
+      if (a === 'out') { ls(COPY, ''); await store.signOut(); location.reload(); }
     });
   });
   function toggleFS() {
@@ -901,6 +905,9 @@
     }
     if (S.view === 'earnings') { if (k === 'arrowleft') $('#ePrev').click(); if (k === 'arrowright') $('#eNext').click(); }
   });
+
+  // Keep the studio page on this device so it opens with no signal.
+  if ('serviceWorker' in navigator && store.mode === 'live') navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline mode', e));
 
   if (window.PSFL.placeSuggest) PSFL.placeSuggest($('#bookingForm').location);
   boot();

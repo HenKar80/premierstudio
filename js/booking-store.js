@@ -58,8 +58,10 @@
 
     async getUser() {
       if (!live) return { email: 'demo@premierstudiofl.com', demo: true };
-      const { data } = await sb.auth.getSession();
-      return data.session ? data.session.user : null;
+      const { data, error } = await sb.auth.getSession();
+      if (data.session) return data.session.user;
+      if (!navigator.onLine || (error && !/session|token|jwt/i.test(error.message || ''))) throw new Error('offline');
+      return null;
     },
     async signIn(email, password) {
       if (!live) return { email };
@@ -80,8 +82,11 @@
     // Makes sure the sign-in is still fresh (renews it if the phone slept). Returns false if signed out.
     async ensureSession() {
       if (!live) return true;
-      const { data } = await sb.auth.getSession();
-      return !!data.session;
+      if (!navigator.onLine) throw new Error('offline');
+      const { data, error } = await sb.auth.getSession();
+      if (data.session) return true;
+      if (error && !/session|token|jwt/i.test(error.message || '')) throw error; // no connection: not the same as signed out
+      return false;
     },
     async isStaff() {
       if (!live) return true;
