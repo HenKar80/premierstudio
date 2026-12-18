@@ -30,7 +30,6 @@ The site is static HTML on GitHub Pages, so a password typed into a page can't p
    supabaseAnonKey: 'eyJhbGciOi...',
    ```
    The anon key is meant to be public. **Never** paste the `service_role` key anywhere in the site.
-7. In the same file, change `photographers: ['Henrik', 'Son']` to your real names.
 
 Done. Open `premierstudiofl.com/studio/` and sign in.
 

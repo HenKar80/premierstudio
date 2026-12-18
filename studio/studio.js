@@ -103,7 +103,6 @@
     const F = $('#bookingForm');
     F.service.innerHTML = '<option value="">None</option>' + cfg.services.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
     F.sport.innerHTML = '<option value="">None</option>' + cfg.sports.map(s => `<option>${esc(s)}</option>`).join('');
-    F.photographer.innerHTML = '<option value="">Anyone</option>' + cfg.photographers.map(p => `<option>${esc(p)}</option>`).join('');
     setCal(S.cal, true);
     await reload();
     store.subscribe(debounce(reload, 300));
@@ -464,7 +463,7 @@
 
   /* ── Booking sheet ───────────────────────────────────────── */
   const F = $('#bookingForm');
-  const TEXT = ['client_name', 'date', 'start_time', 'end_time', 'client_email', 'client_phone', 'location', 'team', 'photographer', 'notes'];
+  const TEXT = ['client_name', 'date', 'start_time', 'end_time', 'client_email', 'client_phone', 'location', 'team', 'notes'];
   function openBooking(b, date, time) {
     S.editing = b || null;
     const isNew = !b;
@@ -488,7 +487,7 @@
     const note = $('#requestNote');
     note.hidden = b.source !== 'website';
     if (!note.hidden) note.innerHTML = `Sent from your booking page${b.created_at ? ' on ' + esc(new Date(b.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) : ''}.${b.client_message ? `<q>${esc(b.client_message)}</q>` : ''}`;
-    const hasMore = !isNew && (b.team || b.photographer || (b.players || []).length || b.notes);
+    const hasMore = !isNew && (b.team || (b.players || []).length || b.notes);
     setMore(!!hasMore || pending);
     $('#approveBtn').hidden = $('#declineBtn').hidden = !pending;
     $('#deleteBtn').hidden = isNew || pending;
@@ -823,10 +822,10 @@
   $('#eToday').addEventListener('click', () => { S.eCursor = new Date(); renderEarnings(); });
   function exportCSV() {
     const [a, z] = range(S.ePeriod, S.eCursor);
-    const rows = [['Date', 'Start', 'Session', 'Client', 'Email', 'Phone', 'Sport', 'Team', 'Service', 'Players', 'Shooter', 'Status', 'Amount', 'Paid', 'Owed']];
+    const rows = [['Date', 'Start', 'Session', 'Client', 'Email', 'Phone', 'Sport', 'Team', 'Service', 'Players', 'Status', 'Amount', 'Paid', 'Owed']];
     inRange(a, z).sort((x, y) => x.date.localeCompare(y.date)).forEach(b => rows.push([
       b.date, b.start_time || '', label(b), b.client_name, b.client_email || '', b.client_phone || '', b.sport || '', b.team || '', svcText(b),
-      (b.players || []).map(p => p.name + (p.position ? ` – ${p.position}` : '') + (p.amount != null ? ` ($${p.amount})` : '')).join('; '), b.photographer || '', b.status, amountOf(b), collectedOf(b), amountOf(b) - collectedOf(b)]));
+      (b.players || []).map(p => p.name + (p.position ? ` – ${p.position}` : '') + (p.amount != null ? ` ($${p.amount})` : '')).join('; '), b.status, amountOf(b), collectedOf(b), amountOf(b) - collectedOf(b)]));
     const csv = rows.map(r => r.map(v => { v = String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(',')).join('\n');
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
