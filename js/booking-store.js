@@ -77,6 +77,12 @@
     },
     onAuthEvent(fn) { if (live) sb.auth.onAuthStateChange((evt, session) => fn(evt, session)); },
     async signOut() { if (live) await sb.auth.signOut(); },
+    // Makes sure the sign-in is still fresh (renews it if the phone slept). Returns false if signed out.
+    async ensureSession() {
+      if (!live) return true;
+      const { data } = await sb.auth.getSession();
+      return !!data.session;
+    },
     async isStaff() {
       if (!live) return true;
       const { data, error } = await sb.rpc('is_staff'); fail(error); return !!data;
