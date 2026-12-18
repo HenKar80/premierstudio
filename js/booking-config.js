@@ -16,7 +16,6 @@ window.PSFL_CONFIG = {
   preview: false,
 
   // Who can be assigned to shoot a booking.
-  photographers: ['Henrik', 'Son'],
 
   // How many days ahead visitors can request, and minimum notice in days.
   bookingWindowDays: 180,
