@@ -109,13 +109,45 @@
     store.cleanupGalleries(30).catch(e => console.warn('Gallery cleanup', e));
     if (location.hash === '#requests' || /view=requests/.test(location.hash)) setView('requests');
   }
-  async function reload() {
-    try {
-      const [b, x] = await Promise.all([store.listBookings(), store.listBlocked()]);
-      S.bookings = b || []; S.blocked = x || [];
-      renderAll();
-    } catch (e) { toast('Could not load bookings: ' + e.message, true); }
+  /* Every successful load is also kept on this device, so a bad connection
+     never shows an empty calendar: the last copy stays visible until we reconnect. */
+  const COPY = 'psfl_studio_copy';
+  function readCopy() { try { return JSON.parse(ls(COPY)) || null; } catch (e) { return null; } }
+  function showSync(msg) {
+    const el = $('#syncBanner'); el.hidden = !msg;
+    if (msg) el.innerHTML = `${esc(msg)} <button type="button">Try again</button>`;
   }
+  let retryT;
+  async function reload() {
+    clearTimeout(retryT);
+    try {
+      if (store.mode === 'live' && !(await store.ensureSession())) return signedOut();
+      const [b, x] = await Promise.all([store.listBookings(), store.listBlocked()]);
+      // An empty answer can also mean the sign-in quietly ran out. Check before trusting it.
+      if (store.mode === 'live' && !(b || []).length && !(await store.isStaff())) return signedOut();
+      S.bookings = b || []; S.blocked = x || [];
+      if (store.mode === 'live') ls(COPY, JSON.stringify({ at: new Date().toISOString(), bookings: S.bookings, blocked: S.blocked }));
+      showSync('');
+      renderAll();
+    } catch (e) {
+      const copy = readCopy();
+      if (copy && !S.bookings.length) { S.bookings = copy.bookings || []; S.blocked = copy.blocked || []; renderAll(); }
+      const when = copy ? new Date(copy.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+      showSync(S.bookings.length
+        ? `Can't reach your bookings right now. Showing the copy saved ${when ? 'on ' + when : 'earlier'}. Your bookings are safe online.`
+        : "Can't reach your bookings right now. Your bookings are safe online.");
+      retryT = setTimeout(reload, 15000);
+    }
+  }
+  function signedOut() {
+    showLogin(); $('#loginMsg').className = 'msg'; $('#loginMsg').textContent = 'Please sign in again.';
+  }
+  $('#syncBanner').addEventListener('click', e => { if (e.target.closest('button')) reload(); });
+  // Phones pause pages in the background. Fetch fresh bookings whenever the page comes back.
+  const wake = debounce(() => { if (!$('#app').hidden) reload(); }, 400);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+  window.addEventListener('online', wake);
+  window.addEventListener('pageshow', e => { if (e.persisted) wake(); });
   function renderAll() {
     const pending = S.bookings.filter(b => b.status === 'pending').length;
     $('#reqCount').hidden = !pending; $('#reqCount').textContent = pending;
@@ -137,10 +169,12 @@
     e.stopPropagation();
     const r = e.currentTarget.getBoundingClientRect();
     menu(`<button data-a="off">Time off</button><button data-a="fs">${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>
+      <button data-a="backup">Download backup</button>
       <a href="../booking.html" target="_blank" rel="noopener">Open public booking page</a>
       ${store.mode === 'live' ? '<button data-a="out">Sign out</button>' : ''}`, r.right - 220, r.bottom + 6, async a => {
       if (a === 'off') openOff();
       if (a === 'fs') toggleFS();
+      if (a === 'backup') downloadBackup();
       if (a === 'out') { await store.signOut(); location.reload(); }
     });
   });
@@ -830,6 +864,25 @@
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     link.download = `premierstudio-earnings-${iso(a)}-to-${iso(z)}.csv`; link.click();
+  }
+
+  // Every booking ever saved, as a spreadsheet that opens in Excel or Numbers.
+  async function downloadBackup() {
+    let list = S.bookings, blocked = S.blocked;
+    try { [list, blocked] = await Promise.all([store.listBookings(), store.listBlocked()]); } catch (e) { /* use what is on screen */ }
+    if (!list.length) return toast('No bookings to back up yet');
+    const cols = ['date', 'start_time', 'end_time', 'status', 'source', 'title', 'client_name', 'client_email', 'client_phone', 'sport', 'team', 'location',
+      'services', 'players', 'amount', 'paid', 'notes', 'client_message', 'created_at', 'updated_at', 'id'];
+    const show = (k, b) => k === 'services' ? svcText(b)
+      : k === 'players' ? (b.players || []).map(p => [p.name, p.position, p.amount != null && p.amount !== '' ? '$' + p.amount : '', p.paid ? 'paid' : ''].filter(Boolean).join(' ')).join('; ')
+      : b[k] == null ? '' : b[k];
+    const rows = [cols.map(c => c.replace(/_/g, ' '))].concat(list.slice().sort((x, y) => x.date.localeCompare(y.date)).map(b => cols.map(k => show(k, b))));
+    rows.push([], ['Time off'], ...(blocked || []).map(x => [x.date, x.reason || '']));
+    const csv = rows.map(r => r.map(v => { v = String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(',')).join('\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+    link.download = `premierstudio-bookings-backup-${todayISO()}.csv`; link.click();
+    toast(`Saved ${list.length} bookings`);
   }
 
   /* ── Keyboard ────────────────────────────────────────────── */
