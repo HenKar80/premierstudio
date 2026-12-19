@@ -483,7 +483,10 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
     const btn = $('#submitBtn'); btn.disabled = true; btn.textContent = 'Sending…';
     try {
       const localDemo = store.mode === 'demo' && (cfg.preview || /^(localhost|127\.|file)/.test(location.hostname || 'file'));
+      // Checked before saving so the new request doesn't clash with itself.
+      const clash = await store.timeClash(payload.date, payload.start_time).catch(() => false);
       if (store.mode === 'live' || localDemo) await store.requestBooking(payload);
+      payload.clash = clash;
       if (!localDemo) await notify(payload, store.mode === 'live');
       $('#doneName').textContent = payload.client_name.split(' ')[0];
       const est = estimate();
@@ -499,7 +502,8 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
   async function notify(p, saved) {
     if (!cfg.formspreeEndpoint) return;
     const body = {
-      _subject: `New booking request — ${p.client_name} · ${p.date}`,
+      _subject: `${p.clash ? 'Overlaps another booking — ' : ''}New booking request — ${p.client_name} · ${p.date}`,
+      overlap: p.clash ? 'This time overlaps (or is within 30 min of) a booking you already accepted.' : '',
       name: p.client_name, email: p.client_email, phone: p.client_phone, date: dayText(),
       package: svcText().join(', '), estimate: estimate() ? money(estimate()) : 'Custom',
       sport: p.sport, location: p.location, players: p.who.players.join(', '), team: p.who.teamName, coach: p.who.coach,
