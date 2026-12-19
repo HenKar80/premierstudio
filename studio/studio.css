@@ -170,6 +170,8 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .req-sub{color:var(--muted);font-size:0.85rem;margin-top:0.15rem;}
 .req-msg{color:var(--muted);font-size:0.85rem;margin-top:0.4rem;font-style:italic;}
 .req-warn{font-size:0.8rem;color:#d9b36c;margin-top:0.35rem;}
+.req-warn.hard{color:#ff8a7a;font-weight:600;}
+.req-warn.soft{color:var(--muted);}
 .req-actions{display:flex;gap:0.5rem;}
 #requestsBody .inner{max-width:none;}
 #requestsBody .empty{padding:18vh 1rem;font-size:1.15rem;}
@@ -292,7 +294,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .sheet-foot .grow{flex:1;}
 
 /* Menu + toast */
-.menu{position:fixed;z-index:60;background:#1c1c1c;border:1px solid var(--line-2);border-radius:12px;padding:0.35rem;min-width:210px;box-shadow:0 20px 50px rgba(0,0,0,0.5);}
+.menu{position:fixed;z-index:60;background:#1c1c1c;border:1px solid var(--line-2);border-radius:12px;padding:0.35rem;min-width:210px;max-width:min(360px,calc(100vw - 32px));box-shadow:0 20px 50px rgba(0,0,0,0.5);}
 .menu .mh{font-size:0.78rem;color:var(--muted);padding:0.5rem 0.75rem 0.4rem;}
 .menu button,.menu a{display:block;width:100%;text-align:left;padding:0.55rem 0.75rem;border-radius:8px;font-size:0.9rem;text-decoration:none;color:var(--text);}
 .menu button:hover,.menu a:hover{background:#2a2a2a;}

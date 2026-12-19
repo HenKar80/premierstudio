@@ -19,6 +19,11 @@ window.PSFL_CONFIG = {
 
   // How many days ahead visitors can request, and minimum notice in days.
   bookingWindowDays: 180,
+
+  // Overlap warnings: a booking with no end time counts as this many minutes,
+  // and this much time is kept free between two shoots for travel.
+  shootMinutes: 120,
+  travelMinutes: 30,
   minNoticeDays: 1,
 
   // Services shown on the public booking page. `unit` drives the estimate.
