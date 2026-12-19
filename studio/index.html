@@ -22,17 +22,17 @@
 <section id="login" class="login" hidden>
   <div class="login-box">
     <img src="../images/logo/premierstudio-logo.svg" alt="Premier Studio" class="login-logo">
-    <h1>Studio</h1>
+    <h1 class="login-tag">Studio</h1>
     <form id="loginForm" autocomplete="on">
-      <input class="input" type="email" name="email" placeholder="Email" autocomplete="username" required>
-      <input class="input" type="password" name="password" placeholder="Password" autocomplete="current-password" required>
-      <button class="btn primary wide" type="submit">Sign in</button>
+      <label class="lf"><span>Email</span><input type="email" name="email" autocomplete="username" required></label>
+      <label class="lf"><span>Password</span><input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="login-btn" type="submit">Sign in</button>
       <button class="text-btn" type="button" id="forgotBtn">Forgot password?</button>
       <p class="msg" id="loginMsg" role="alert"></p>
     </form>
     <form id="newPwForm" hidden>
-      <input class="input" type="password" name="password" minlength="8" placeholder="New password" autocomplete="new-password" required>
-      <button class="btn primary wide" type="submit">Save password</button>
+      <label class="lf"><span>New password</span><input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+      <button class="login-btn" type="submit">Save password</button>
       <p class="msg" id="newPwMsg" role="alert"></p>
     </form>
   </div>
