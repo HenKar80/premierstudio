@@ -26,6 +26,34 @@
   const svcById = id => cfg.services.find(s => s.id === id);
   const COUNTS = ['confirmed', 'completed'];
 
+  /* Overlaps: a booking without an end time is assumed to last cfg.shootMinutes,
+     and cfg.travelMinutes is kept free between two shoots. */
+  const SHOOT = cfg.shootMinutes || 120, TRAVEL = cfg.travelMinutes != null ? cfg.travelMinutes : 30;
+  const mins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+  const span = b => {
+    if (!b.start_time) return null;
+    const a = mins(b.start_time); let z = b.end_time ? mins(b.end_time) : a + SHOOT;
+    if (z <= a) z = a + SHOOT;
+    return [a, z];
+  };
+  const hhmm = n => `${String(Math.floor(n / 60) % 24).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+  // Other bookings that clash with b: kind 'overlap' (times cross) or 'tight' (less than the travel gap).
+  function clashesOf(b, statuses) {
+    const s = span(b); if (!s) return [];
+    return S.bookings.filter(o => o.id !== b.id && o.date === b.date && statuses.includes(o.status)).map(o => {
+      const t = span(o); if (!t) return null;
+      const gap = Math.max(t[0] - s[1], s[0] - t[1]);
+      if (gap < 0) return { b: o, kind: 'overlap', t };
+      if (gap < TRAVEL) return { b: o, kind: 'tight', t, gap, after: s[0] >= t[1] };
+      return null;
+    }).filter(Boolean).sort((x, y) => x.t[0] - y.t[0]);
+  }
+  const clashText = c => {
+    const who = esc(c.b.client_name || label(c.b)), when = `${time12(hhmm(c.t[0]))}–${time12(hhmm(c.t[1]))}`, where = c.b.location ? ' · ' + esc(c.b.location) : '';
+    if (c.b.status === 'pending') return `Also requested at this time: ${who}, ${when}`;
+    return c.kind === 'overlap' ? `Overlaps ${who}, ${when}${where}` : `Only ${c.gap} min ${c.after ? 'after' : 'before'} ${who} (${when}${where})`;
+  };
+
   const amountOf = b => (b.amount != null && b.amount !== '') ? Number(b.amount) || 0
     : (b.players || []).reduce((t, p) => t + (Number(p.amount) || 0), 0);
   const collectedOf = b => b.paid ? amountOf(b) : (b.players || []).reduce((t, p) => t + (p.paid ? Number(p.amount) || 0 : 0), 0);
@@ -438,6 +466,7 @@
     else h += pending.map(b => {
       const d = parse(b.date), est = estimate(b.services);
       const same = S.bookings.filter(x => x.date === b.date && x.status === 'confirmed');
+      const clash = clashesOf(b, ['confirmed', 'pending']);
       const contact = [b.client_email, b.client_phone].filter(Boolean).map(esc).join(' · ');
       const players = (b.players || []).map(p => p.name).filter(Boolean);
       return `<div class="req" data-id="${b.id}">
@@ -447,7 +476,8 @@
           <div class="req-sub">${[svcText(b), est ? money(est) : '', players.join(', '), b.team, b.location].filter(Boolean).map(esc).join(' · ')}</div>
           ${contact ? `<div class="req-sub">${contact}</div>` : ''}
           ${b.client_message ? `<div class="req-msg">“${esc(b.client_message)}”</div>` : ''}
-          ${same.length ? `<div class="req-warn">You already have ${same.length} booking${same.length > 1 ? 's' : ''} that day</div>` : ''}
+          ${clash.map(c => `<div class="req-warn${c.kind === 'overlap' && c.b.status === 'confirmed' ? ' hard' : ''}">${clashText(c)}</div>`).join('')}
+          ${same.length && !clash.some(c => c.b.status === 'confirmed') ? `<div class="req-warn soft">You already have ${same.length} booking${same.length > 1 ? 's' : ''} that day</div>` : ''}
           ${b.date < t ? '<div class="req-warn">This date has passed</div>' : ''}
         </div>
         <div class="req-actions"><button class="btn" data-act="decline">Decline</button><button class="btn primary" data-act="approve">Accept</button></div>
@@ -465,6 +495,12 @@
     openBooking(b);
   });
   async function approve(b, fromSheet) {
+    const hit = clashesOf(b, ['confirmed']);
+    if (hit.length) {
+      const c = hit[0], who = c.b.client_name || label(c.b), when = time12(hhmm(c.t[0]));
+      const msg = c.kind === 'overlap' ? `This overlaps ${who} at ${when}. Accept anyway?` : `This is only ${c.gap} min ${c.after ? 'after' : 'before'} ${who} at ${when}. Accept anyway?`;
+      if (!(await ask(hit.length > 1 ? msg.replace(' Accept', ` (+${hit.length - 1} more) Accept`) : msg, 'Accept anyway'))) return;
+    }
     const row = Object.assign({}, b, { status: 'confirmed' });
     if ((row.amount == null || row.amount === '') && estimate(row.services)) row.amount = estimate(row.services);
     try {

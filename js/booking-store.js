@@ -242,6 +242,18 @@
       const { data, error } = await sb.rpc('public_unavailable_days', { from_date: from, to_date: to });
       fail(error); return data || [];
     },
+    // Yes/no only: does this time clash with a confirmed booking? Never throws.
+    async timeClash(date, time) {
+      if (!time) return false;
+      if (!live) {
+        const m = t => { const [h, x] = String(t).split(':').map(Number); return h * 60 + (x || 0); };
+        const a = m(time);
+        return read(KEY_B).some(b => b.status === 'confirmed' && b.date === date && b.start_time &&
+          a < (b.end_time && m(b.end_time) > m(b.start_time) ? m(b.end_time) : m(b.start_time) + 120) + 30 && m(b.start_time) < a + 150);
+      }
+      try { const { data, error } = await sb.rpc('public_time_clash', { on_date: date, at_time: time }); return !error && !!data; }
+      catch (e) { return false; }
+    },
     async requestBooking(payload) {
       if (!live) {
         seedDemo();

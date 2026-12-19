@@ -170,6 +170,8 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .req-sub{color:var(--muted);font-size:0.85rem;margin-top:0.15rem;}
 .req-msg{color:var(--muted);font-size:0.85rem;margin-top:0.4rem;font-style:italic;}
 .req-warn{font-size:0.8rem;color:#d9b36c;margin-top:0.35rem;}
+.req-warn.hard{color:#ff8a7a;font-weight:600;}
+.req-warn.soft{color:var(--muted);}
 .req-actions{display:flex;gap:0.5rem;}
 #requestsBody .inner{max-width:none;}
 #requestsBody .empty{padding:18vh 1rem;font-size:1.15rem;}
