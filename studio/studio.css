@@ -40,12 +40,20 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 
 /* Login */
 .login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:2rem;}
-.login-box{width:100%;max-width:340px;text-align:center;}
-.login-logo{height:18px;margin:0 auto 2.5rem;display:block;}
-.login h1{font-size:2.4rem;font-weight:500;letter-spacing:-0.03em;margin-bottom:1.8rem;}
-.login form{display:flex;flex-direction:column;gap:0.7rem;}
-.login .btn{height:46px;margin-top:0.4rem;}
-.login .text-btn{margin-top:0.6rem;font-size:0.82rem;}
+.login-box{width:100%;max-width:380px;text-align:center;}
+.login-logo{height:30px;margin:0 auto;display:block;}
+.login-tag{font-size:0.72rem;font-weight:500;letter-spacing:0.42em;text-indent:0.42em;text-transform:uppercase;color:var(--muted);margin:1.1rem 0 4rem;}
+.login form{display:flex;flex-direction:column;text-align:left;}
+.lf{display:block;margin-bottom:2rem;}
+.lf span{display:block;font-size:0.85rem;color:var(--muted);margin-bottom:0.2rem;}
+.lf input{width:100%;background:transparent;border:none;border-bottom:1px solid var(--line-2);border-radius:0;padding:0.55rem 0;font-size:1.2rem;color:var(--text);outline:none;transition:border-color .2s;-webkit-appearance:none;color-scheme:dark;}
+.lf input:focus{border-bottom-color:var(--text);}
+.lf input:-webkit-autofill{-webkit-text-fill-color:var(--text);-webkit-box-shadow:0 0 0 100px var(--bg) inset;caret-color:var(--text);}
+.login-btn{height:54px;margin-top:0.8rem;background:var(--text);color:var(--bg);font-size:0.72rem;font-weight:500;letter-spacing:0.22em;text-transform:uppercase;transition:opacity .2s;}
+.login-btn:hover{opacity:0.88;}
+.login-btn:disabled{opacity:0.4;cursor:default;}
+.login .text-btn{margin-top:1.4rem;font-size:0.82rem;align-self:center;}
+.login .msg{margin-top:0.8rem;}
 
 /* App + nav (same as the website nav) */
 .app{display:flex;flex-direction:column;height:100vh;height:100dvh;}
