@@ -1,7 +1,7 @@
 /* Premier Studio FL — keeps the studio page on this device so it opens with no signal.
    Page files: try the network first (so updates arrive), fall back to the saved copy.
    Booking data is never stored here; the page keeps its own saved copy of bookings. */
-const CACHE = 'psfl-studio-v1';
+const CACHE = 'psfl-studio-v2';
 const FILES = [
   './', './index.html', './studio.css', './studio.js', './manifest.webmanifest',
   '../js/booking-config.js', '../js/booking-store.js', '../js/place-suggest.js', '../js/vendor/supabase-2.120.1.js',
@@ -26,11 +26,12 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const res = await fetch(req);
+      // no-cache: always ask the server whether the file changed, so a phone never mixes a new page with an old stylesheet
+      const res = await fetch(req, { cache: 'no-cache' });
       if (res.ok || res.type === 'opaque') cache.put(req.mode === 'navigate' ? './index.html' : req, res.clone());
       return res;
     } catch (err) {
-      const hit = await cache.match(req.mode === 'navigate' ? './index.html' : req, { ignoreSearch: req.mode === 'navigate' });
+      const hit = await cache.match(req.mode === 'navigate' ? './index.html' : req, { ignoreSearch: true });
       if (hit) return hit;
       throw err;
     }
