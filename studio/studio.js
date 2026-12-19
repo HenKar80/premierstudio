@@ -221,7 +221,9 @@
   /* ── Popover menu ────────────────────────────────────────── */
   function menu(html, x, y, onPick) {
     const m = $('#menu'); m.innerHTML = html; m.hidden = false;
-    m.style.left = Math.max(8, Math.min(x, innerWidth - 230)) + 'px';
+    // x = 'center' puts a dialog in the middle of the screen.
+    if (x === 'center') { x = (innerWidth - m.offsetWidth) / 2; y = (innerHeight - m.offsetHeight) / 2; }
+    m.style.left = Math.max(8, Math.min(x, innerWidth - Math.max(230, m.offsetWidth + 8))) + 'px';
     m.style.top = Math.max(8, Math.min(y, innerHeight - m.offsetHeight - 8)) + 'px';
     m.onclick = ev => { const t = ev.target.closest('[data-a]'); if (t) { m.hidden = true; onPick(t.dataset.a); } else if (ev.target.closest('a')) m.hidden = true; };
   }
@@ -229,7 +231,7 @@
   function ask(msg, okLabel) {
     return new Promise(resolve => {
       menu(`<div class="mh">${esc(msg)}</div><button data-a="ok" class="danger">${esc(okLabel)}</button><button data-a="no">Cancel</button>`,
-        innerWidth / 2 - 110, innerHeight / 2 - 60, a => resolve(a === 'ok'));
+        'center', 0, a => resolve(a === 'ok'));
     });
   }
 
@@ -509,7 +511,7 @@
       await reload();
       if (row.client_email) {
         menu(`<div class="mh">Accepted and added to the calendar</div><a href="${esc(mailto(row))}" target="_blank" rel="noopener">Email ${esc(row.client_name.split(' ')[0])} a confirmation</a><button data-a="x">Done</button>`,
-          innerWidth / 2 - 110, innerHeight / 2 - 60, () => {});
+          'center', 0, () => {});
       } else toast('Accepted and added to the calendar');
     } catch (e) { toast(e.message, true); }
   }
