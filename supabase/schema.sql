@@ -129,6 +129,12 @@ begin
      or coalesce(payload ->> 'client_email','') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
     raise exception 'Please add your name and a valid email.';
   end if;
+  if length(regexp_replace(coalesce(payload ->> 'client_phone',''), '\D', '', 'g')) < 10 then
+    raise exception 'Please add a phone number so we can reach you at the field.';
+  end if;
+  if length(coalesce(payload ->> 'location','')) < 2 then
+    raise exception 'Please tell us the park and field.';
+  end if;
   -- simple flood guard: max 5 requests per email per day
   if (select count(*) from public.bookings
        where lower(client_email) = lower(payload ->> 'client_email')

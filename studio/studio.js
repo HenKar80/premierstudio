@@ -585,7 +585,7 @@
   const rand = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
   function galSubtitle(b) {
     const d = parse(b.date);
-    return [`${DOW[d.getDay()]}, ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`, b.location, svcText(b),
+    return [`${DOW[d.getDay()]}, ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`, (b.location || '').replace(/ · Jersey: .*$/, ''), svcText(b),
       (b.players || []).map(p => p.name).filter(Boolean).join(' · ')].filter(Boolean).join('  |  ');
   }
   function newGallery(b) {
