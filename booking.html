@@ -229,8 +229,9 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
     </div>
     <div class="loc2">
       <div class="fg"><label for="fLoc">Park or location <em class="ast" aria-hidden="true">*</em></label><input id="fLoc" name="location" placeholder="Twin Rivers Park" autocomplete="off" required></div>
-      <div class="fg fnum"><label for="fField">Field, court or area <em class="ast" aria-hidden="true" id="fieldAst">*</em></label><input id="fField" name="field_no" placeholder="Field 7" maxlength="30"></div>
+      <div class="fg fnum"><label for="fField">Field, court or area <em class="ast" aria-hidden="true">*</em></label><input id="fField" name="field_no" placeholder="Field 7" maxlength="30"></div>
     </div>
+    <div class="fg" id="secJersey"><label for="fJersey">Jersey color <em class="ast" aria-hidden="true">*</em></label><input id="fJersey" maxlength="40" placeholder="Red with white numbers" autocomplete="off"></div>
     <p class="err" id="err3" role="alert"></p>
     <div class="actions"><button class="btn-back" data-back>Back</button><button class="btn" id="next3">Continue<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
   </section>
@@ -243,7 +244,7 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
     <form id="reqForm" novalidate>
       <div class="fg"><label for="fName">Your name <em class="ast" aria-hidden="true">*</em></label><input id="fName" name="client_name" autocomplete="name" placeholder="Alex Johnson" required></div>
       <div class="fg"><label for="fEmail">Email <em class="ast" aria-hidden="true">*</em></label><input id="fEmail" name="client_email" type="email" autocomplete="email" placeholder="alex@email.com" required></div>
-      <div class="fg"><label for="fPhone">Phone (optional)</label><input id="fPhone" name="client_phone" type="tel" autocomplete="tel" placeholder="(941) 555-0123"></div>
+      <div class="fg"><label for="fPhone">Phone <em class="ast" aria-hidden="true">*</em></label><input id="fPhone" name="client_phone" type="tel" autocomplete="tel" placeholder="(941) 555-0123" required></div>
       <div class="fg"><label for="fMsg">Anything else? (optional)</label><textarea id="fMsg" name="message" placeholder="Team, opponent, shots you'd love…"></textarea></div>
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="err" id="formErr" role="alert"></p>
@@ -418,7 +419,7 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
   function syncPlayers() {
     const m = modes();
     $('#secPlayers').hidden = !m.p; $('#secTeam').hidden = !m.t; $('#secTrainer').hidden = !m.c;
-    $('#fieldAst').hidden = m.c && !m.p && !m.t;
+    $('#secJersey').hidden = !m.p && !m.t;
     if (!m.p) return;
     const want = Math.min(playerCount(), 12);
     for (let i = $$('.p-in').length; i < want; i++) addPlayerInput();
@@ -430,10 +431,10 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
     const c = e.target.closest('[data-s]'); if (!c) return;
     B.sport = c.dataset.s; $$('#sportChips .chip').forEach(x => x.classList.toggle('on', x === c)); $('#err3').textContent = '';
   });
-  ['#fLoc', '#fField', '#fTeam', '#fCoach', '#fTrainer'].forEach(s => $(s).addEventListener('input', () => { $('#err3').textContent = ''; }));
+  ['#fLoc', '#fField', '#fJersey', '#fTeam', '#fCoach', '#fTrainer'].forEach(s => $(s).addEventListener('input', () => { $('#err3').textContent = ''; }));
   const placeText = () => {
-    const park = $('#fLoc').value.trim(), f = $('#fField').value.trim();
-    return [park, /^\d+[a-z]?$/i.test(f) ? 'Field ' + f : f].filter(Boolean).join(' · ');
+    const park = $('#fLoc').value.trim(), f = $('#fField').value.trim(), j = $('#secJersey').hidden ? '' : $('#fJersey').value.trim();
+    return [park, /^\d+[a-z]?$/i.test(f) ? 'Field ' + f : f, j && 'Jersey: ' + j].filter(Boolean).join(' · ');
   };
   $('#next3').addEventListener('click', () => {
     const err = $('#err3');
@@ -445,7 +446,8 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
     if (m.t && !$('#fCoach').value.trim()) { err.textContent = 'Please add the coach or manager name.'; return $('#fCoach').focus(); }
     if (m.c && !$('#fTrainer').value.trim()) { err.textContent = 'Please add the trainer or coach name.'; return $('#fTrainer').focus(); }
     if (!$('#fLoc').value.trim()) { err.textContent = 'Please tell us the park or location.'; return $('#fLoc').focus(); }
-    if (!$('#fieldAst').hidden && !$('#fField').value.trim()) { err.textContent = 'Please add the field, court or area.'; return $('#fField').focus(); }
+    if (!$('#fField').value.trim()) { err.textContent = 'Please add the field, court or area.'; return $('#fField').focus(); }
+    if (!$('#secJersey').hidden && !$('#fJersey').value.trim()) { err.textContent = 'Please add the jersey color so we can find you.'; return $('#fJersey').focus(); }
     err.textContent = ''; go(4);
   });
 
@@ -468,6 +470,7 @@ footer a{text-decoration:none;color:var(--white);margin-left:0.4em;}
     if (f.website.value) return;
     if (f.client_name.value.trim().length < 2) { err.textContent = 'Please add your name.'; return f.client_name.focus(); }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.client_email.value.trim())) { err.textContent = 'Please add a valid email so we can confirm.'; return f.client_email.focus(); }
+    if (f.client_phone.value.replace(/\D/g, '').length < 10) { err.textContent = 'Please add a phone number so we can reach you at the field.'; return f.client_phone.focus(); }
     const m = modes(), v = s => $(s).value.trim();
     const players = m.p ? $$('.p-in').map(i => i.value.trim()).filter(Boolean) : [];
     const teamName = m.t ? v('#fTeam') : '', coach = m.t ? v('#fCoach') : '', trainer = m.c ? v('#fTrainer') : '', handle = m.c ? v('#fHandle') : '';
